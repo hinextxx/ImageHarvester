@@ -1,0 +1,46 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Swift tests and platform builds
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure the build directory
+        run: |
+          echo "IMAGE_HARVESTER_WORK_ROOT=$RUNNER_TEMP/ImageHarvester" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Check development scripts
+        run: |
+          for script in scripts/*.sh ImageHarvester/script/*.sh; do bash -n "$script"; done
+          ./scripts/dev.sh exec bash "$PWD/scripts/test_dev.sh"
+
+      - name: Check Swift formatting
+        run: ./scripts/dev.sh lint
+
+      - name: Run core tests
+        run: ./scripts/dev.sh test
+
+      - name: Build for macOS
+        run: ./scripts/dev.sh build
+
+      - name: Build for the iOS Simulator
+        run: ./scripts/dev.sh ios

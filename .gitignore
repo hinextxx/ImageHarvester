@@ -1,0 +1,47 @@
+# Xcode and Swift Package Manager
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.xcarchive
+*.dSYM/
+*.app/
+*.dmg
+*.ipa
+
+# Local settings and signing material
+.env
+.env.*
+!.env.example
+*.local.xcconfig
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.key
+*.pem
+
+# Editor, operating system and automation files
+.DS_Store
+.vscode/
+.idea/
+.codex/
+AGENTS.md
+__pycache__/
+*.pyc
+*.swp
+*.bak
+
+# Local archives, test runs and development data
+/downloads/
+/temp/
+/qa/
+/ImageHarvester/QA.md
+*.zip
+*.cbz
+*.partial
+*.checkpoint
+*.log
+*.tmp
