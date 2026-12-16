@@ -52,3 +52,22 @@ The generator prints a new directory suitable for the app's `--data-directory` a
 - [HarvesterCoreTests](../ImageHarvester/Tests/HarvesterCoreTests) covers these behaviors with deterministic fixtures.
 
 CI checks scripts and formatting, runs the core suite, then compiles both destinations. Device behavior, gestures and background transfers require separate runtime checks.
+
+## Package a macOS release
+
+Run **Build and test** from the Actions tab on `main` with **Build a universal macOS ZIP after all checks pass** enabled. The workflow checks both destinations before packaging and retains the ZIP and `SHA256SUMS` for five days. It has read-only repository permissions and cannot publish a release.
+
+To reproduce the package locally, use the same working directory as the development build.
+
+```sh
+./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
+```
+
+The script writes to `release/` under the configured work root. It checks the app version, both CPU architectures, the signature and sandbox entitlements. It includes the licenses for both dependencies. The app uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
+
+Before publishing, verify the checksum, extract the ZIP, and run the following checks in the extraction directory.
+
+```sh
+codesign --verify --deep --strict --all-architectures --verbose=2 ImageHarvester.app
+lipo -archs ImageHarvester.app/Contents/MacOS/ImageHarvesterNative
+```
