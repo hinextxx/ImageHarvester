@@ -1,36 +1,81 @@
-# ImageHarvester
+<h1 align="center">ImageHarvester</h1>
 
-Image Harvester is a native SwiftUI app for macOS, iPhone and iPad. Collect images from a web page, choose which ones to keep and save them as a ZIP you can read offline. You can also open an existing ZIP or CBZ collection.
+<p align="center">
+  Turn web galleries into ZIP archives. Read them offline on your Mac, iPhone or iPad.
+</p>
 
-## From a page to an archive
+<p align="center">
+  <a href="https://github.com/hinextxx/ImageHarvester/releases/latest"><strong>Download for Mac</strong></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/development_guide.md">Developer guide</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/hinextxx/ImageHarvester/actions/workflows/ci.yml"><img alt="View GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-Build_%26_test-2464ad?logo=githubactions&amp;logoColor=white"></a>
+  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-22272e?logo=apple">
+  <img alt="iOS 17 or later, from source" src="https://img.shields.io/badge/iOS-17%2B-3675ba?logo=apple">
+  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-f05138?logo=swift&amp;logoColor=white">
+</p>
+
+![The macOS library with eight illustrated archives, favorites and reading progress](docs/images/library.webp)
+
+## Highlights
+
+- **Scan several pages at once.** Paste a list of URLs. ImageHarvester finds images in the HTML and groups the results in a single gallery.
+- **Choose what goes into the ZIP.** Filter by pixel dimensions and file type. Click any thumbnail’s checkmark to override the filters for that image.
+- **Keep your own library.** Import ZIP and CBZ files, adjust the cover size, search titles and mark favorites. Clearing a download record leaves the archive in your library.
+- **Read at your own pace.** Switch between single pages, two-page spreads and continuous scrolling. Read right-to-left, add bookmarks and resume where you left off.
+
+| Capture | Reader |
+| :--- | :--- |
+| [![Capture preview with 14 of 16 images selected and dimension filters open](docs/images/capture.webp)](docs/images/capture.webp) | [![Reading Hokusai’s Under the Wave off Kanagawa with a bookmark on page three](docs/images/reader.webp)](docs/images/reader.webp) |
+| Set an 800 × 600 minimum to leave out two smaller images. | Jump to a page or open a second collection in its own Mac window. |
+
+*Screenshots show the macOS app with sample archives and a local test page. Artwork comes from the [Art Institute of Chicago’s open-access collection](https://www.artic.edu/open-access/open-access-images), including [Hokusai’s print](https://www.artic.edu/artworks/24645/under-the-wave-off-kanagawa-kanagawa-oki-nami-ura-also-known-as-the-great-wave-from-the-series-thirty-six-views-of-mount-fuji-fugaku-sanjurokkei).*
+
+## Install
+
+**macOS 14 or later** · Download the universal ZIP and `SHA256SUMS` from [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest). The app runs on Apple silicon and Intel. In the folder containing both files, run `shasum -a 256 -c SHA256SUMS`, then unzip and move `ImageHarvester.app` to Applications.
+
+> [!IMPORTANT]
+> The Mac build uses an ad hoc signature and has no Apple notarization. macOS may block the first launch. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) or build from source.
+
+**iPhone and iPad** · Open [the Xcode project](ImageHarvester/ImageHarvester.xcodeproj), select the ImageHarvester scheme and choose an iOS 17+ destination. Running on a physical device requires your own signing team. This release ships the iOS source only.
+
+## Quick start
 
 1. Open **Capture**, paste one or more page URLs and choose **Scan**.
-2. Review the previews. Filter by dimensions or format, then select or exclude individual images. Your manual choices take priority.
-3. Choose **Save**. Follow progress in **Downloads** and open the resulting archive in **Library**.
+2. Check the previews, adjust **Filters** and choose **Save**. Follow progress in **Downloads**.
+3. Open **Library** and double-click the archive on Mac or tap it on iOS. Already have a ZIP or CBZ? Import it directly with **+**.
 
-The scanner reads HTML without running page scripts or using your browser's login session. Images that appear only after a sign-in or JavaScript interaction may be missing.
+| Mac shortcut | Action |
+| --- | --- |
+| ⌘N / ⌘O | Start a capture / import an archive |
+| ⌘1 / ⌘2 / ⌘3 | Switch to Library / Capture / Downloads |
+| ⌘L | Focus the URL field or jump to a page in the reader |
+| ⌘[ | Return to the collection |
 
-## Reading your collection
+## Storage and limits
 
-Import a ZIP or CBZ, search by title, mark favorites and choose a cover size. Open a collection in **Single**, **Double** or **Roll** mode. You can change reading direction, jump to a page, add bookmarks and resume where you left off.
+Archives, history and preferences stay on the device. Importing creates a copy. Deleting it leaves your original file intact. There is no iCloud sync.
 
-On macOS, press **⌘O** to import an archive, **⌘N** to start a capture, **⌘L** to jump to a page while reading and **⌘[** to return to the collection. To keep two books open, choose **Open in New Window** from Library Options.
+Scanning requests pages and images from their hosts. It reads HTML without running page scripts or using browser sign-ins. Galleries that require JavaScript or authentication may be incomplete. Only save content you have permission to keep. iOS background recovery still needs device testing.
 
-The app stores archives and reading history locally. Importing copies the archive into the library. Removing a download record keeps its archive, and deleting an imported library copy leaves the original file in place. Cross-device iCloud sync is not available.
+## Build from source
 
-## Building from source
-
-The app targets macOS 14 and iOS 17 or later. Use Xcode 26 or newer on a Mac. Swift Package Manager resolves [SwiftSoup](https://github.com/scinfu/SwiftSoup) for HTML parsing and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) for archive access.
-
-From the repository root, choose a persistent working directory outside the checkout. The development app uses this directory for its library as well as build output.
+Use Xcode 26 or later on a Mac. From the repository root, choose a persistent work directory outside the checkout for build products and the development library.
 
 ```sh
 git config --local imageharvester.workRoot "$HOME/Developer/ImageHarvesterWork"
+./scripts/dev.sh test
 ./scripts/dev.sh run
 ```
 
-See the [development guide](docs/development_guide.md) for platform builds, tests and storage locations.
+See the [developer guide](docs/development_guide.md) for iOS builds, packaging and data locations. [SwiftSoup](https://github.com/scinfu/SwiftSoup) parses HTML and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) handles archives.
 
-## Development status
+## Star history
 
-This is a development build. The iOS target has compile checks, but background download recovery and device behavior still need runtime testing. The build scripts do not create signed distribution packages.
+[![GitHub stars over time](docs/images/stars.svg)](https://github.com/hinextxx/ImageHarvester/stargazers)
+
+[GitHub Actions](.github/workflows/stars.yml) records changes to the total on new stars and checks weekly for removals. Dates are in UTC. [View the data](docs/stars.json).
