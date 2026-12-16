@@ -33,11 +33,11 @@
 
 **macOS 14 及以上**　支持 Apple 芯片和 Intel 处理器
 
-1. 从 [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest) 下载 macOS 通用版 `.dmg` 文件。
+1. 点开 **苹果菜单 → 关于本机**，从 [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest) 选择一个安装包。Apple 芯片（M 系列）下载 **`arm64.dmg`**，Intel 处理器下载 **`amd64.dmg`**（`x86_64`）。
 2. 双击打开，将左侧的 **ImageHarvester** 拖到右侧的 **Applications（应用程序）** 文件夹。
 3. 拷贝完成后，推出磁盘映像，从“应用程序”打开 **ImageHarvester**。
 
-如需校验下载文件，请先把 `SHA256SUMS` 与 DMG 放在同一目录，在该目录运行 `shasum -a 256 -c SHA256SUMS`。
+如需校验下载文件，请先把 `SHA256SUMS` 与 DMG 放在同一目录，在该目录运行 `shasum -a 256 --ignore-missing -c SHA256SUMS`。
 
 > [!IMPORTANT]
 > Mac 版使用临时签名，未经 Apple 公证。首次启动可能受到 macOS 限制。请参阅 [Apple 的应用打开说明](https://support.apple.com/zh-cn/102445)，也可以从源码构建。

@@ -55,7 +55,7 @@ CI checks scripts and formatting, runs the core suite, then compiles both destin
 
 ## Package a macOS release
 
-Run **Build and test** from the Actions tab on `main` with **Build a universal macOS DMG after all checks pass** enabled. The workflow checks both destinations before packaging and retains the DMG and `SHA256SUMS` for five days. It has read-only repository permissions and cannot publish a release.
+Run **Build and test** from the Actions tab on `main` with **Build arm64 and amd64 macOS DMGs after all checks pass** enabled. The workflow checks both destinations before packaging and retains both DMGs and `SHA256SUMS` for five days. It has read-only repository permissions and cannot publish a release.
 
 To package locally, install Python 3.11 or later and use the same work root as the development build. The script installs the pinned DMG tools in a virtual environment under `native/cache/dmgbuild/` in that work root.
 
@@ -63,8 +63,8 @@ To package locally, install Python 3.11 or later and use the same work root as t
 ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 ```
 
-The script writes a universal DMG and `SHA256SUMS` to `release/macos/` under the configured work root. It checks both CPU architectures, the app version, the signature and the sandbox entitlements. The app includes the licenses for both dependencies and uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
+The script builds one Xcode target with both architectures in the existing DerivedData directory. It stages and signs one architecture at a time. It writes `arm64` (Apple silicon) and `amd64` (Intel x86_64) DMGs plus `SHA256SUMS` to `release/macos/<version>/` under the configured work root. The app includes the licenses for both dependencies and uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
 
-The packaging step mounts the final DMG read-only and verifies the app and volume icons, the Finder layout, the link to `/Applications` and the app signature. It ejects the disk image before writing the checksum.
+The packaging step mounts each DMG read-only and checks that the executable contains only the specified architecture. It verifies the app and volume icons, the Finder layout, the link to `/Applications` and the app signature. Both images must pass before the script writes the checksums.
 
-Before publishing, download the workflow artifact, extract it, and run `shasum -a 256 -c SHA256SUMS` in the folder containing the DMG. Open the DMG and confirm that the app appears on the left and Applications on the right. Publish the DMG and checksum as separate release assets.
+Before publishing, download the workflow artifact, extract it, and run `shasum -a 256 -c SHA256SUMS` in the folder containing both DMGs. Open each DMG and confirm that the app appears on the left and Applications on the right. Publish both DMGs and the checksum file as separate release assets.

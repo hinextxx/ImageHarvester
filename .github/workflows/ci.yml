@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       package_macos:
-        description: Build a universal macOS DMG after all checks pass
+        description: Build arm64 and amd64 macOS DMGs after all checks pass
         type: boolean
         default: false
 
@@ -50,16 +50,17 @@ jobs:
       - name: Build for the iOS Simulator
         run: ./scripts/dev.sh ios
 
-      - name: Package the universal macOS app
+      - name: Package the Apple silicon and Intel DMGs
+        id: package
         if: inputs.package_macos
         run: ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 
-      - name: Store the verified DMG and checksum
+      - name: Store the verified DMGs and checksums
         if: inputs.package_macos
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ImageHarvester-macOS
-          path: ${{ runner.temp }}/ImageHarvester/release/macos/
+          path: ${{ steps.package.outputs.directory }}
           if-no-files-found: error
           retention-days: 5
           compression-level: 0

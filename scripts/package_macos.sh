@@ -4,14 +4,13 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../ImageHarvester" && pwd)"
 work="${IMAGE_HARVESTER_WORK_ROOT:?Use scripts/dev.sh exec}/native"
-out="$IMAGE_HARVESTER_WORK_ROOT/release/macos"
 tools="$root/../scripts/dmg"
 cache="$work/cache/dmgbuild"
 export PIP_CACHE_DIR="$cache/pip"
 export PYTHONPYCACHEPREFIX="$cache/pycache"
 export CLANG_MODULE_CACHE_PATH="$work/cache/clang"
 export SWIFTPM_MODULECACHE_OVERRIDE="$work/cache/swift"
-mkdir -p "$work/DerivedData" "$work/packages" "$out" "$cache"
+mkdir -p "$work/DerivedData" "$work/packages" "$cache"
 
 if [[ ! -x "$cache/venv/bin/python3" ]]; then
   for python in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
@@ -22,7 +21,7 @@ if [[ ! -x "$cache/venv/bin/python3" ]]; then
   done
 fi
 python="$cache/venv/bin/python3"
-[[ -x "$python" ]] || { echo 'Python 3.11 or newer is required to make the DMG.' >&2; exit 1; }
+[[ -x "$python" ]] || { echo 'Python 3.11 or newer is required to make the DMGs.' >&2; exit 1; }
 "$python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes \
   -r "$tools/requirements.txt"
 
@@ -48,48 +47,67 @@ echo "Mach-O architectures: $archs"
 for arch in arm64 x86_64; do
   [[ " $archs " == *" $arch "* ]] || { echo "Missing $arch" >&2; exit 1; }
 done
-# Drop linker debug symbols that include absolute Swift module paths before signing.
-xcrun strip -S "$executable"
-if LC_ALL=C grep -aEq '/Users/|/Volumes/|/private/var/folders/|/home/runner/' "$executable"; then
-  echo 'Unexpected machine-local path in release executable.' >&2
-  exit 1
-fi
+out="$IMAGE_HARVESTER_WORK_ROOT/release/macos/$version"
+mkdir -p "$out"
+test -s "$app/Contents/Resources/AppIcon.icns"
+xcrun swift -module-cache-path "$work/cache/swift" "$tools/background.swift" "$cache"
 
-resources="$app/Contents/Resources"
-for package in SwiftSoup ZIPFoundation; do
-  install -m 644 "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
-done
+# Keep the single incremental Xcode product intact. Stage only one slice at a time.
+package_slice() (
+  set -euo pipefail
+  local arch="$1" label="$2" stage bundle binary resources image mount
+  stage="$(mktemp -d "$cache/stage.XXXXXXXX")"
+  trap 'rm -rf -- "$stage"' EXIT
+  bundle="$stage/ImageHarvester.app"
+  ditto --arch "$arch" --norsrc --noextattr --noacl "$app" "$bundle"
+  binary="$bundle/Contents/MacOS/ImageHarvesterNative"
+  [[ "$(lipo -archs "$binary")" == "$arch" ]]
+  # Drop linker debug symbols that include absolute Swift module paths.
+  xcrun strip -S "$binary"
+  if LC_ALL=C grep -aEq '/Users/|/Volumes/|/private/var/folders/|/home/runner/' "$binary"; then
+    echo 'Unexpected machine-local path in release executable.' >&2
+    exit 1
+  fi
 
-# The bundle contains no nested executable code. Preserve sandboxing without
-# embedding a developer identity, profile or debugging entitlements.
-codesign --force --sign - --options runtime --timestamp=none \
-  --entitlements "$root/Release.entitlements" "$app"
-codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
-codesign --display --xml --entitlements - "$app" | python3 -c '
+  resources="$bundle/Contents/Resources"
+  for package in SwiftSoup ZIPFoundation; do
+    install -m 644 "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
+  done
+
+  # Thinning changes the executable, so each app gets its own signature.
+  codesign --force --sign - --options runtime --timestamp=none \
+    --entitlements "$root/Release.entitlements" "$bundle"
+  codesign --verify --deep --strict --verbose=2 "$bundle"
+  codesign --display --xml --entitlements - "$bundle" | "$python" -c '
 import plistlib, sys
 with open(sys.argv[1], "rb") as f:
     if plistlib.load(f) != plistlib.loads(sys.stdin.buffer.read()):
         raise SystemExit("Unexpected signed entitlements")
 ' "$root/Release.entitlements"
 
-test -s "$resources/AppIcon.icns"
-xcrun swift -module-cache-path "$work/cache/swift" "$tools/background.swift" "$cache"
-image="ImageHarvester-$version-macOS-universal.dmg"
-"$python" -m dmgbuild -s "$tools/layout.py" -D "app=$app" \
-  -D "background=$cache/background.png" ImageHarvester "$out/$image"
+  image="$out/ImageHarvester-$version-macOS-$label.dmg"
+  "$python" -m dmgbuild -s "$tools/layout.py" -D "app=$bundle" \
+    -D "background=$cache/background.png" ImageHarvester "$image"
 
-# Only write checksums after the final compressed image passes a read-only mount test.
-cd "$out"
-hdiutil verify "$image"
-mount="$(hdiutil attach -readonly -nobrowse -noautoopen -plist "$image" | \
-  "$python" -c 'import plistlib,sys
+  hdiutil verify "$image"
+  mount="$(hdiutil attach -readonly -nobrowse -noautoopen -plist "$image" | \
+    "$python" -c 'import plistlib,sys
 entries = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
 print(next(e["mount-point"] for e in entries if "mount-point" in e))')"
-trap 'hdiutil detach "$mount"' EXIT
-"$python" "$tools/verify.py" "$mount" "$version"
-codesign --verify --deep --strict --all-architectures --verbose=2 "$mount/ImageHarvester.app"
-hdiutil detach "$mount"
-trap - EXIT
-shasum -a 256 "$image" > SHA256SUMS
+  trap 'hdiutil detach "$mount"; rm -rf -- "$stage"' EXIT
+  "$python" "$tools/verify.py" "$mount" "$version"
+  [[ "$(lipo -archs "$mount/ImageHarvester.app/Contents/MacOS/ImageHarvesterNative")" == "$arch" ]]
+  codesign --verify --deep --strict --verbose=2 "$mount/ImageHarvester.app"
+  hdiutil detach "$mount"
+  trap 'rm -rf -- "$stage"' EXIT
+  echo "Verified $label DMG ($arch)"
+)
+
+package_slice arm64 arm64
+package_slice x86_64 amd64
+cd "$out"
+shasum -a 256 "ImageHarvester-$version-macOS-"{arm64,amd64}.dmg > SHA256SUMS
 shasum -a 256 -c SHA256SUMS
-printf 'Packaged %s\n' "$image"
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  printf 'directory=%s\n' "$out" >> "$GITHUB_OUTPUT"
+fi

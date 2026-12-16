@@ -42,11 +42,11 @@
 
 **macOS 14 or later** · Apple silicon and Intel
 
-1. Download the universal macOS `.dmg` from [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest).
+1. Check **Apple menu → About This Mac** and download one DMG from [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest). Choose **`arm64.dmg`** for Apple silicon (M series) or **`amd64.dmg`** for an Intel processor (`x86_64`).
 2. Open the disk image and drag **ImageHarvester** onto the **Applications** folder on the right.
 3. Eject the disk image and open **ImageHarvester** from Applications.
 
-To verify the download, save `SHA256SUMS` alongside the DMG and run `shasum -a 256 -c SHA256SUMS` in that folder before opening it.
+To verify the download, save `SHA256SUMS` alongside the DMG and run `shasum -a 256 --ignore-missing -c SHA256SUMS` in that folder before opening it.
 
 > [!IMPORTANT]
 > The Mac build uses an ad hoc signature and has no Apple notarization. macOS may block the first launch. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) or build from source.
