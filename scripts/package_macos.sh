@@ -26,7 +26,13 @@ version="$(plutil -extract CFBundleShortVersionString raw "$info")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$(plutil -extract CFBundleIdentifier raw "$info")" == com.imageharvester.native ]]
 [[ "$(plutil -extract LSMinimumSystemVersion raw "$info")" == 14.0 ]]
-lipo -verify_arch arm64 x86_64 "$executable"
+archs="$(lipo -archs "$executable")"
+echo "Mach-O architectures: $archs"
+for arch in arm64 x86_64; do
+  [[ " $archs " == *" $arch "* ]] || { echo "Missing $arch" >&2; exit 1; }
+done
+# Drop linker debug symbols that include absolute Swift module paths before signing.
+xcrun strip -S "$executable"
 if LC_ALL=C grep -aEq '/Users/|/Volumes/|/private/var/folders/|/home/runner/' "$executable"; then
   echo 'Unexpected machine-local path in release executable.' >&2
   exit 1
@@ -34,7 +40,7 @@ fi
 
 resources="$app/Contents/Resources"
 for package in SwiftSoup ZIPFoundation; do
-  cp "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
+  install -m 644 "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
 done
 
 # The bundle contains no nested executable code. Preserve sandboxing without
@@ -42,7 +48,7 @@ done
 codesign --force --sign - --options runtime --timestamp=none \
   --entitlements "$root/Release.entitlements" "$app"
 codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
-codesign --display --entitlements - "$app" | python3 -c '
+codesign --display --xml --entitlements - "$app" | python3 -c '
 import plistlib, sys
 with open(sys.argv[1], "rb") as f:
     if plistlib.load(f) != plistlib.loads(sys.stdin.buffer.read()):
