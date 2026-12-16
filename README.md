@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="ImageHarvester/App/Assets.xcassets/AppIcon.appiconset/AppIcon-256.png" width="112" alt="ImageHarvester">
+</p>
+
 <h1 align="center">ImageHarvester</h1>
 
 <p align="center">
@@ -36,7 +40,13 @@
 
 ## Install
 
-**macOS 14 or later** · Download the universal ZIP and `SHA256SUMS` from [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest). The app runs on Apple silicon and Intel. In the folder containing both files, run `shasum -a 256 -c SHA256SUMS`, then unzip and move `ImageHarvester.app` to Applications.
+**macOS 14 or later** · Apple silicon and Intel
+
+1. Download the universal macOS `.dmg` from [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest).
+2. Open the disk image and drag **ImageHarvester** onto the **Applications** folder on the right.
+3. Eject the disk image and open **ImageHarvester** from Applications.
+
+To verify the download, save `SHA256SUMS` alongside the DMG and run `shasum -a 256 -c SHA256SUMS` in that folder before opening it.
 
 > [!IMPORTANT]
 > The Mac build uses an ad hoc signature and has no Apple notarization. macOS may block the first launch. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) or build from source.

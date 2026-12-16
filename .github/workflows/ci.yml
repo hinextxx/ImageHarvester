@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       package_macos:
-        description: Build a universal macOS ZIP after all checks pass
+        description: Build a universal macOS DMG after all checks pass
         type: boolean
         default: false
 
@@ -54,12 +54,12 @@ jobs:
         if: inputs.package_macos
         run: ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 
-      - name: Store the verified ZIP and checksum
+      - name: Store the verified DMG and checksum
         if: inputs.package_macos
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ImageHarvester-macOS
-          path: ${{ runner.temp }}/ImageHarvester/release/
+          path: ${{ runner.temp }}/ImageHarvester/release/macos/
           if-no-files-found: error
           retention-days: 5
           compression-level: 0

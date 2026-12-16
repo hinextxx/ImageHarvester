@@ -55,19 +55,16 @@ CI checks scripts and formatting, runs the core suite, then compiles both destin
 
 ## Package a macOS release
 
-Run **Build and test** from the Actions tab on `main` with **Build a universal macOS ZIP after all checks pass** enabled. The workflow checks both destinations before packaging and retains the ZIP and `SHA256SUMS` for five days. It has read-only repository permissions and cannot publish a release.
+Run **Build and test** from the Actions tab on `main` with **Build a universal macOS DMG after all checks pass** enabled. The workflow checks both destinations before packaging and retains the DMG and `SHA256SUMS` for five days. It has read-only repository permissions and cannot publish a release.
 
-To reproduce the package locally, use the same working directory as the development build.
+To package locally, install Python 3.11 or later and use the same work root as the development build. The script installs the pinned DMG tools in a virtual environment under `native/cache/dmgbuild/` in that work root.
 
 ```sh
 ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 ```
 
-The script writes to `release/` under the configured work root. It checks the app version, both CPU architectures, the signature and sandbox entitlements. It includes the licenses for both dependencies. The app uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
+The script writes a universal DMG and `SHA256SUMS` to `release/macos/` under the configured work root. It checks both CPU architectures, the app version, the signature and the sandbox entitlements. The app includes the licenses for both dependencies and uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
 
-Before publishing, verify the checksum, extract the ZIP, and run the following checks in the extraction directory.
+The packaging step mounts the final DMG read-only and verifies the app and volume icons, the Finder layout, the link to `/Applications` and the app signature. It ejects the disk image before writing the checksum.
 
-```sh
-codesign --verify --deep --strict --all-architectures --verbose=2 ImageHarvester.app
-lipo -archs ImageHarvester.app/Contents/MacOS/ImageHarvesterNative
-```
+Before publishing, download the workflow artifact, extract it, and run `shasum -a 256 -c SHA256SUMS` in the folder containing the DMG. Open the DMG and confirm that the app appears on the left and Applications on the right. Publish the DMG and checksum as separate release assets.

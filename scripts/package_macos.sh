@@ -4,10 +4,27 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../ImageHarvester" && pwd)"
 work="${IMAGE_HARVESTER_WORK_ROOT:?Use scripts/dev.sh exec}/native"
-out="$IMAGE_HARVESTER_WORK_ROOT/release"
+out="$IMAGE_HARVESTER_WORK_ROOT/release/macos"
+tools="$root/../scripts/dmg"
+cache="$work/cache/dmgbuild"
+export PIP_CACHE_DIR="$cache/pip"
+export PYTHONPYCACHEPREFIX="$cache/pycache"
 export CLANG_MODULE_CACHE_PATH="$work/cache/clang"
 export SWIFTPM_MODULECACHE_OVERRIDE="$work/cache/swift"
-mkdir -p "$work/DerivedData" "$work/packages" "$out"
+mkdir -p "$work/DerivedData" "$work/packages" "$out" "$cache"
+
+if [[ ! -x "$cache/venv/bin/python3" ]]; then
+  for python in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+    if "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+      "$python" -m venv "$cache/venv"
+      break
+    fi
+  done
+fi
+python="$cache/venv/bin/python3"
+[[ -x "$python" ]] || { echo 'Python 3.11 or newer is required to make the DMG.' >&2; exit 1; }
+"$python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes \
+  -r "$tools/requirements.txt"
 
 # Use the shared scheme and package cache. Keep Debug's bundle ID separate.
 xcodebuild -project "$root/ImageHarvester.xcodeproj" -scheme ImageHarvester \
@@ -55,24 +72,24 @@ with open(sys.argv[1], "rb") as f:
         raise SystemExit("Unexpected signed entitlements")
 ' "$root/Release.entitlements"
 
-# Rename only the outer folder for Finder. The executable keeps its build name.
-cd "$products"
-archive="ImageHarvester-$version-macOS-universal.zip"
-export COPYFILE_DISABLE=1
-python3 - "$app" "$out/$archive" <<'PY'
-from pathlib import Path
-import sys, zipfile
+test -s "$resources/AppIcon.icns"
+xcrun swift -module-cache-path "$work/cache/swift" "$tools/background.swift" "$cache"
+image="ImageHarvester-$version-macOS-universal.dmg"
+"$python" -m dmgbuild -s "$tools/layout.py" -D "app=$app" \
+  -D "background=$cache/background.png" ImageHarvester "$out/$image"
 
-app = Path(sys.argv[1])
-with zipfile.ZipFile(sys.argv[2], 'w', zipfile.ZIP_DEFLATED) as z:
-    for file in sorted(app.rglob('*')):
-        if file.is_symlink() or file.name.startswith('.') or file.suffix in ('.dylib', '.dSYM'):
-            raise SystemExit(f'Unexpected bundle entry: {file.name}')
-        if file.is_file():
-            z.write(file, Path('ImageHarvester.app') / file.relative_to(app))
-PY
+# Only write checksums after the final compressed image passes a read-only mount test.
 cd "$out"
-unzip -tq "$archive"
-shasum -a 256 "$archive" > SHA256SUMS
+hdiutil verify "$image"
+mount="$(hdiutil attach -readonly -nobrowse -noautoopen -plist "$image" | \
+  "$python" -c 'import plistlib,sys
+entries = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
+print(next(e["mount-point"] for e in entries if "mount-point" in e))')"
+trap 'hdiutil detach "$mount"' EXIT
+"$python" "$tools/verify.py" "$mount" "$version"
+codesign --verify --deep --strict --all-architectures --verbose=2 "$mount/ImageHarvester.app"
+hdiutil detach "$mount"
+trap - EXIT
+shasum -a 256 "$image" > SHA256SUMS
 shasum -a 256 -c SHA256SUMS
-printf 'Packaged %s\n' "$archive"
+printf 'Packaged %s\n' "$image"

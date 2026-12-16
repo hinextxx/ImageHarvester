@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="ImageHarvester/App/Assets.xcassets/AppIcon.appiconset/AppIcon-256.png" width="112" alt="ImageHarvester">
+</p>
+
 <h1 align="center">ImageHarvester</h1>
 
 <p align="center">把网页图库保存为 ZIP，在 Mac、iPhone 和 iPad 上离线阅读。</p>
@@ -27,7 +31,13 @@
 
 ## 安装
 
-**macOS 14 及以上**　从 [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest) 下载通用版 ZIP 和 `SHA256SUMS`，支持 Apple 芯片和 Intel。将两个文件放到同一目录，在该目录运行 `shasum -a 256 -c SHA256SUMS`。校验通过后解压，将 `ImageHarvester.app` 拖入“应用程序”。
+**macOS 14 及以上**　支持 Apple 芯片和 Intel 处理器
+
+1. 从 [Releases](https://github.com/hinextxx/ImageHarvester/releases/latest) 下载 macOS 通用版 `.dmg` 文件。
+2. 双击打开，将左侧的 **ImageHarvester** 拖到右侧的 **Applications（应用程序）** 文件夹。
+3. 拷贝完成后，推出磁盘映像，从“应用程序”打开 **ImageHarvester**。
+
+如需校验下载文件，请先把 `SHA256SUMS` 与 DMG 放在同一目录，在该目录运行 `shasum -a 256 -c SHA256SUMS`。
 
 > [!IMPORTANT]
 > Mac 版使用临时签名，未经 Apple 公证。首次启动可能受到 macOS 限制。请参阅 [Apple 的应用打开说明](https://support.apple.com/zh-cn/102445)，也可以从源码构建。
