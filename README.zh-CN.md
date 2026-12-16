@@ -65,8 +65,14 @@ git config --local imageharvester.workRoot "$HOME/Developer/ImageHarvesterWork"
 
 [开发指南](docs/development_guide.md)介绍了 iOS 构建、打包流程和文件位置。项目使用 [SwiftSoup](https://github.com/scinfu/SwiftSoup) 解析 HTML，使用 [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) 读写归档。
 
-## Star 趋势
+## Star History
 
-[![GitHub Star 总数变化](docs/images/stars.svg)](https://github.com/hinextxx/ImageHarvester/stargazers)
+<a href="https://www.star-history.com/?repos=hinextxx%2FImageHarvester&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;legend=top-left" />
+    <img alt="hinextxx/ImageHarvester 的 Star 历史趋势图" src="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>
 
-[GitHub Actions](.github/workflows/stars.yml) 在新增 Star 时记录总数变化，每周复核一次取消的 Star。日期使用 UTC。[查看数据](docs/stars.json)。
+[在 GitHub 查看 Star 列表](https://github.com/hinextxx/ImageHarvester/stargazers)

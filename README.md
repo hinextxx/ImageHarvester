@@ -74,8 +74,14 @@ git config --local imageharvester.workRoot "$HOME/Developer/ImageHarvesterWork"
 
 See the [developer guide](docs/development_guide.md) for iOS builds, packaging and data locations. [SwiftSoup](https://github.com/scinfu/SwiftSoup) parses HTML and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) handles archives.
 
-## Star history
+## Star History
 
-[![GitHub stars over time](docs/images/stars.svg)](https://github.com/hinextxx/ImageHarvester/stargazers)
+<a href="https://www.star-history.com/?repos=hinextxx%2FImageHarvester&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;legend=top-left" />
+    <img alt="Star History chart for hinextxx/ImageHarvester" src="https://api.star-history.com/chart?repos=hinextxx/ImageHarvester&amp;type=date&amp;legend=top-left" />
+  </picture>
+</a>
 
-[GitHub Actions](.github/workflows/stars.yml) records changes to the total on new stars and checks weekly for removals. Dates are in UTC. [View the data](docs/stars.json).
+[View stargazers on GitHub](https://github.com/hinextxx/ImageHarvester/stargazers)
