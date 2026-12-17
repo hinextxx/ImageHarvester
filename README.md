@@ -20,6 +20,7 @@
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-22272e?logo=apple">
   <img alt="iOS 17 or later, from source" src="https://img.shields.io/badge/iOS-17%2B-3675ba?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-f05138?logo=swift&amp;logoColor=white">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-2ea44f"></a>
 </p>
 
 ![The macOS library with eight illustrated archives, favorites and reading progress](docs/images/library.webp)
@@ -83,6 +84,10 @@ git config --local imageharvester.workRoot "$HOME/Developer/ImageHarvesterWork"
 ```
 
 See the [developer guide](docs/development_guide.md) for iOS builds, packaging and data locations. [SwiftSoup](https://github.com/scinfu/SwiftSoup) parses HTML and [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) handles archives.
+
+## License
+
+ImageHarvester is available under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.
 
 ## Star History
 

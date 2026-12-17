@@ -10,7 +10,8 @@
   <a href="https://github.com/hinextxx/ImageHarvester/releases/latest"><strong>下载 Mac 版</strong></a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="docs/development_guide.md">开发指南</a> ·
-  <a href="README.md">English</a>
+  <a href="README.md">English</a> ·
+  <a href="LICENSE">MIT 许可证</a>
 </p>
 
 ![macOS 图库展示八本归档、收藏标记和阅读进度](docs/images/library.webp)
@@ -74,6 +75,10 @@ git config --local imageharvester.workRoot "$HOME/Developer/ImageHarvesterWork"
 ```
 
 [开发指南](docs/development_guide.md)介绍了 iOS 构建、打包流程和文件位置。项目使用 [SwiftSoup](https://github.com/scinfu/SwiftSoup) 解析 HTML，使用 [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) 读写归档。
+
+## 许可证
+
+ImageHarvester 采用 [MIT 许可证](LICENSE)。第三方依赖保留各自的许可证。
 
 ## Star History
 

@@ -70,6 +70,7 @@ package_slice() (
   fi
 
   resources="$bundle/Contents/Resources"
+  install -m 644 "$root/../LICENSE" "$resources/ImageHarvester-LICENSE.txt"
   for package in SwiftSoup ZIPFoundation; do
     install -m 644 "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
   done
@@ -96,6 +97,7 @@ entries = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
 print(next(e["mount-point"] for e in entries if "mount-point" in e))')"
   trap 'hdiutil detach "$mount"; rm -rf -- "$stage"' EXIT
   "$python" "$tools/verify.py" "$mount" "$version"
+  cmp "$root/../LICENSE" "$mount/ImageHarvester.app/Contents/Resources/ImageHarvester-LICENSE.txt"
   [[ "$(lipo -archs "$mount/ImageHarvester.app/Contents/MacOS/ImageHarvesterNative")" == "$arch" ]]
   codesign --verify --deep --strict --verbose=2 "$mount/ImageHarvester.app"
   hdiutil detach "$mount"

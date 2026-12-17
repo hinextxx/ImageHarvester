@@ -63,7 +63,7 @@ To package locally, install Python 3.11 or later and use the same work root as t
 ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 ```
 
-The script builds one Xcode target with both architectures in the existing DerivedData directory. It stages and signs one architecture at a time. It writes `arm64` (Apple silicon) and `amd64` (Intel x86_64) DMGs plus `SHA256SUMS` to `release/macos/<version>/` under the configured work root. The app includes the licenses for both dependencies and uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
+The script builds one Xcode target with both architectures in the existing DerivedData directory. It stages and signs one architecture at a time. It writes `arm64` (Apple silicon) and `amd64` (Intel x86_64) DMGs plus `SHA256SUMS` to `release/macos/<version>/` under the configured work root. The app includes the [ImageHarvester MIT license](../LICENSE) and the licenses for both dependencies. It uses ad hoc signing without Apple notarization. Debug and Release have separate bundle identifiers.
 
 The packaging step mounts each DMG read-only and checks that the executable contains only the specified architecture. It verifies the app and volume icons, the Finder layout, the link to `/Applications` and the app signature. Both images must pass before the script writes the checksums.
 
