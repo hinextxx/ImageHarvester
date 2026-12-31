@@ -33,6 +33,8 @@ struct CaptureView: View {
                 preview(capture)
             } else if store.isParsing {
                 ProgressView("Finding images…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !store.captureFailures.isEmpty {
+                ScrollView { scanFailures.padding(16) }
             } else {
                 ContentUnavailableView {
                     Label("Start with a webpage", systemImage: "viewfinder")
@@ -162,6 +164,48 @@ struct CaptureView: View {
         #endif
     }
 
+    @ViewBuilder private var scanFailures: some View {
+        let failures = store.captureFailures
+        let retryable = failures.filter { $0.url != nil }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(
+                    failures.count == 1 ? "1 page failed" : "\(failures.count) pages failed",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .foregroundStyle(.secondary)
+                Spacer()
+                if retryable.count > 1 && !store.hasEditedAddresses {
+                    Button("Retry All") { store.retryFailedPages() }
+                }
+            }
+            if store.hasEditedAddresses {
+                Text("Scan again to check the edited addresses.").foregroundStyle(.secondary)
+            } else {
+                ForEach(failures) { failure in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Page \(failure.id) · \(failure.url?.absoluteString ?? "Invalid URL")")
+                                .lineLimit(1).truncationMode(.middle)
+                            Text(failure.message).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if let url = failure.url {
+                            Button("Retry") { store.retryFailedPages(url) }
+                                .accessibilityLabel("Retry page \(failure.id)")
+                        } else {
+                            Button("Edit") { urlFocused = true }
+                        }
+                    }
+                }
+            }
+        }
+        .font(.callout)
+        .padding(12)
+        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
+        .disabled(store.isParsing)
+    }
+
     private func preview(_ capture: CaptureResult) -> some View {
         let visible = capture.images.enumerated().filter { !store.hideExcluded || store.keep($0.element.url) }
         return ScrollView {
@@ -181,6 +225,10 @@ struct CaptureView: View {
                         Button("Show All Images", systemImage: "eye") { store.hideExcluded = false }
                             .buttonStyle(.borderless)
                     }
+                }
+
+                if !store.captureFailures.isEmpty {
+                    scanFailures
                 }
 
                 if capture.images.isEmpty {

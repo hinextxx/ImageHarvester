@@ -3,6 +3,10 @@ import SwiftSoup
 
 public enum PageParser {
     public static func normalizedURLs(_ input: String) throws -> [URL] {
+        try pageInputs(input).map(normalizedURL)
+    }
+
+    static func pageInputs(_ input: String) throws -> [String] {
         let prepared =
             input
             .replacingOccurrences(of: ",https://", with: "\nhttps://")
@@ -11,7 +15,7 @@ public enum PageParser {
         guard !parts.isEmpty else {
             throw HarvesterError.message("Enter at least one HTTP or HTTPS page URL.")
         }
-        return try parts.map(normalizedURL)
+        return parts
     }
 
     public static func normalizedURL(_ input: String) throws -> URL {

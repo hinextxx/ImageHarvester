@@ -35,7 +35,19 @@ final class AppStore {
     var isImporting = false
     var importPresented = false
     var readerItem: LibraryItem?
-    var captureURL = ""
+    var captureURL = "" {
+        didSet {
+            if captureURL != oldValue && isParsing {
+                parseTask?.cancel()
+                isParsing = false
+            }
+        }
+    }
+    private var pageScan: PageScan?
+    private var scannedInput = ""
+    private var scannedSelector = ""
+    var captureFailures: [PageScan.Failure] { pageScan?.failures ?? [] }
+    var hasEditedAddresses: Bool { scannedInput != captureURL }
     var capture: CaptureResult?
     var captureRevision = UUID()
     var isParsing = false
@@ -194,44 +206,47 @@ final class AppStore {
     }
     func parse() {
         guard isReady else { return }
+        do {
+            let correcting =
+                captureURL != scannedInput && preferences.titleSelector == scannedSelector
+                && !captureFailures.isEmpty
+            let scan = try PageScan(captureURL, keeping: correcting ? pageScan : nil)
+            runScan(scan, selector: preferences.titleSelector, preservingChoices: scan.hasSuccessfulPages)
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func retryFailedPages(_ url: URL? = nil) {
+        guard isReady, !isParsing, !hasEditedAddresses, let pageScan else { return }
+        runScan(pageScan, selector: scannedSelector, preservingChoices: true, only: url)
+    }
+
+    private func runScan(
+        _ scan: PageScan, selector: String, preservingChoices: Bool, only url: URL? = nil
+    ) {
         parseTask?.cancel()
-        let input = captureURL
-        let selector = preferences.titleSelector
         isParsing = true
+        let web = self.web
         parseTask = Task {
             do {
-                let urls = try PageParser.normalizedURLs(input)
-                let web = self.web
-                let pages = try await withThrowingTaskGroup(of: (Int, CaptureResult).self) {
-                    group -> [CaptureResult] in
-                    for (index, url) in urls.enumerated() {
-                        group.addTask {
-                            let page = try await web.page(url.absoluteString, titleSelector: selector)
-                            return (index, page)
-                        }
-                    }
-                    var results: [(Int, CaptureResult)] = []
-                    for try await result in group { results.append(result) }
-                    return results.sorted { $0.0 < $1.0 }.map(\.1)
+                let scanned = try await scan.scanning(only: url) { address in
+                    try await web.page(address.absoluteString, titleSelector: selector)
                 }
                 try Task.checkCancellation()
-                var seen = Set<URL>()
-                var images: [CaptureImage] = []
-                for page in pages {
-                    for image in page.images where seen.insert(image.url).inserted {
-                        images.append(image)
-                    }
+                pageScan = scanned
+                scannedInput = captureURL
+                scannedSelector = selector
+                capture = scanned.result
+                if preservingChoices {
+                    let urls = Set(capture?.images.map(\.url) ?? [])
+                    metadata = metadata.filter { urls.contains($0.key) }
+                    overrides = overrides.filter { urls.contains($0.key) }
+                } else {
+                    metadata = [:]
+                    overrides = [:]
+                    captureRevision = UUID()
                 }
-                let title =
-                    pages.count == 1
-                    ? pages[0].title
-                    : "(pages[0].title) · (pages.count) pages"
-                let result = CaptureResult(
-                    url: pages[0].url, title: title, images: images, sources: pages.map(\.url))
-                capture = result
-                metadata = [:]
-                overrides = [:]
-                captureRevision = UUID()
                 isParsing = false
             } catch {
                 guard !Task.isCancelled else { return }
@@ -372,6 +387,9 @@ final class AppStore {
         if record.sources.count > 1 {
             captureURL = record.sources.map(\.absoluteString).joined(separator: "\n")
         }
+        pageScan = nil
+        scannedInput = ""
+        scannedSelector = ""
         capture = nil
         metadata = [:]
         overrides = [:]
