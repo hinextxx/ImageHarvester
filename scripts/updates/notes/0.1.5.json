@@ -1,0 +1,22 @@
+[
+  {
+    "en": "Keep successful pages and retry individual pages that failed to load.",
+    "zh-Hans": "多页采集会保留成功结果，支持单独重试失败的网页。"
+  },
+  {
+    "en": "Retry missing images in place while keeping page order and bookmarks.",
+    "zh-Hans": "可只补下载失败的图片，保留原有页序和书签。"
+  },
+  {
+    "en": "Edit a title before saving or rename an archive in Library.",
+    "zh-Hans": "保存前可编辑归档标题，已入库的归档也能改名。"
+  },
+  {
+    "en": "Preview larger images and change your selection as you browse.",
+    "zh-Hans": "可在大图预览中翻页、缩放和勾选图片。"
+  },
+  {
+    "en": "Filter by reading status and mark archives as read or unread.",
+    "zh-Hans": "图库新增阅读状态筛选，支持批量标记已读或未读。"
+  }
+]
