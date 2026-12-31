@@ -3,7 +3,7 @@
 
 Run with ../scripts/dev.sh exec python3 <absolute-path-to-this-script>.
 Never reads or changes the development library. Prints a fresh data directory
-to pass to ImageHarvesterNative's --data-directory launch argument.
+to pass to ImageHarvester's --data-directory launch argument.
 """
 
 import json

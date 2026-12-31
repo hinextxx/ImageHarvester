@@ -56,7 +56,7 @@ struct ContentView: View {
                     Label(destination.rawValue, systemImage: destination.symbol).tag(destination)
                 }
                 .listStyle(.sidebar)
-                .navigationTitle("Image Harvester")
+                .navigationTitle("ImageHarvester")
                 .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
                 .safeAreaInset(edge: .bottom) {
                     HStack {

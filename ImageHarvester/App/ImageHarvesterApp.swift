@@ -4,6 +4,9 @@ import SwiftUI
 @main
 struct ImageHarvesterApp: App {
     @State private var store = AppStore()
+    #if os(macOS)
+        @State private var settingsPlacement = SettingsWindowPlacement()
+    #endif
     private var scheme: ColorScheme? {
         store.preferences.appearance == .light
             ? .light : store.preferences.appearance == .dark ? .dark : nil
@@ -11,8 +14,9 @@ struct ImageHarvesterApp: App {
 
     var body: some Scene {
         #if os(macOS)
-            Window("Image Harvester", id: "main") {
+            Window("ImageHarvester", id: "main") {
                 ContentView(store: store).preferredColorScheme(scheme)
+                    .background(SceneWindowReader { settingsPlacement.mainWindow = $0 })
             }
             .defaultSize(width: 1120, height: 780)
             .commands {
@@ -27,6 +31,7 @@ struct ImageHarvesterApp: App {
                         minHeight: 440, idealHeight: 500
                     )
                     .preferredColorScheme(scheme)
+                    .background(SceneWindowReader { settingsPlacement.attach($0) })
             }
             .defaultSize(width: 560, height: 500)
             WindowGroup("Reader", id: "reader", for: UUID.self) { $id in
@@ -46,7 +51,7 @@ struct ImageHarvesterApp: App {
             }
             .defaultSize(width: 1000, height: 780)
         #else
-            WindowGroup("Image Harvester") {
+            WindowGroup("ImageHarvester") {
                 ContentView(store: store).preferredColorScheme(scheme)
             }
         #endif

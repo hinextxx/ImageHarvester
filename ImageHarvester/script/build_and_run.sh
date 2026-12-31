@@ -25,19 +25,23 @@ case "$mode" in
 esac
 destination='platform=macOS'
 if [[ "$mode" == ios ]]; then destination='generic/platform=iOS Simulator'; fi
+bundle="$work/DerivedData/Build/Products/Debug/ImageHarvester.app"
 if [[ "$mode" != build && "$mode" != ios ]]; then
-  pkill -x ImageHarvesterNative 2>/dev/null || true
+  # Debug and installed releases share a process name. Match only this workspace's executable.
+  executable="$bundle/Contents/MacOS/ImageHarvester"
+  escaped="$(printf '%s\n' "$executable" | sed 's/[][\\.^$*+?(){}|]/\\&/g')"
+  debug_process="^$escaped([[:space:]]|$)"
+  pkill -f "$debug_process" 2>/dev/null || true
 fi
 xcodebuild -project "$root/ImageHarvester.xcodeproj" -scheme ImageHarvester \
   -configuration Debug -destination "$destination" -derivedDataPath "$work/DerivedData" \
   -packageCachePath "$work/cache/spm" -clonedSourcePackagesDirPath "$work/packages" CODE_SIGNING_ALLOWED=NO build
 if [[ "$mode" == build || "$mode" == ios ]]; then exit 0; fi
-bundle="$work/DerivedData/Build/Products/Debug/ImageHarvesterNative.app"
 codesign --force --deep --sign - "$bundle"
 open -n "$bundle" --args --data-directory "$work/runtime"
 case "$mode" in
-  --debug) sleep 1; exec lldb -n ImageHarvesterNative ;;
+  --debug) sleep 1; exec lldb -p "$(pgrep -nf "$debug_process")" ;;
   --logs|--telemetry)
-    exec /usr/bin/log stream --info --style compact --predicate 'process == "ImageHarvesterNative"' ;;
-  --verify) sleep 2; pgrep -x ImageHarvesterNative ;;
+    exec /usr/bin/log stream --info --style compact --predicate "processImagePath == \"$executable\"" ;;
+  --verify) sleep 2; pgrep -f "$debug_process" ;;
 esac

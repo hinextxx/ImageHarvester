@@ -59,8 +59,10 @@ class FeedTests(unittest.TestCase):
         image = folder / f"ImageHarvester-{version}-macOS-{arch}.dmg"
         contents = image.with_suffix(".app") / "Contents"
         (contents / "MacOS").mkdir(parents=True)
-        (contents / "MacOS/ImageHarvesterNative").write_bytes((cpu or p.ARCHS[arch]).encode())
+        executable = "ImageHarvesterNative" if patch_number <= 3 else "ImageHarvester"
+        (contents / "MacOS" / executable).write_bytes((cpu or p.ARCHS[arch]).encode())
         info = {
+            "CFBundleExecutable": executable,
             "CFBundleIdentifier": p.BUNDLE,
             "CFBundleVersion": str(build or patch_number + 1),
             "CFBundleShortVersionString": version,
@@ -147,6 +149,20 @@ class FeedTests(unittest.TestCase):
         self.fixture(3, previous=True)
         p.publish(Path("fake"), self.release, self.previous)
         self.assertFalse(list(self.release.glob("*.delta")))
+
+    def test_executable_name_is_checked_for_both_sides_of_the_rename(self):
+        for number, expected, wrong in [(3, "ImageHarvesterNative", "ImageHarvester"),
+                                        (4, "ImageHarvester", "ImageHarvesterNative")]:
+            with self.subTest(version=number):
+                image = self.fixture(number, previous=number == 3)
+                app = image.with_suffix(".app")
+                self.assertEqual(p.metadata(app, image)["CFBundleExecutable"], expected)
+                path = app / "Contents/Info.plist"
+                info = plistlib.loads(path.read_bytes())
+                info["CFBundleExecutable"] = wrong
+                path.write_bytes(plistlib.dumps(info))
+                with self.assertRaisesRegex(ValueError, "Unexpected executable"):
+                    p.metadata(app, image)
 
     def test_wrong_architecture_is_rejected(self):
         self.fixture(3, cpu="x86_64")

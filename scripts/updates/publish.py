@@ -68,7 +68,10 @@ def metadata(app, image):
     require(all(info[name] is True for name in ("SUVerifyUpdateBeforeExtraction",
             "SURequireSignedFeed", "SURequireFeedBundleIdentifier")), "Missing Sparkle protections")
     require(len(base64.b64decode(info["SUPublicEDKey"], validate=True)) == 32, "Missing public key")
-    binary = app / "Contents/MacOS/ImageHarvesterNative"
+    # The first updater release used the old product name inside the same .app.
+    executable = "ImageHarvesterNative" if version == "0.1.3" else "ImageHarvester"
+    require(info["CFBundleExecutable"] == executable, f"Unexpected executable in {image.name}")
+    binary = app / "Contents/MacOS" / executable
     require(run("lipo", "-archs", binary).decode().strip() == ARCHS[arch], f"Wrong CPU in {image.name}")
     return info
 

@@ -26,6 +26,8 @@ contents = app / "Contents"
 info = plistlib.loads((contents / "Info.plist").read_bytes())
 require(info["CFBundleShortVersionString"] == sys.argv[2], "Unexpected app version")
 require(info["CFBundleIdentifier"] == "com.imageharvester.native", "Unexpected bundle ID")
+for key in ("CFBundleName", "CFBundleDisplayName", "CFBundleExecutable"):
+    require(info[key] == "ImageHarvester", f"Unexpected product name in {key}")
 require(info["CFBundleIconName"] == "AppIcon", "Missing primary icon")
 require(info["CFBundleIconFile"] in ("AppIcon", "AppIcon.icns"), "Missing Finder icon reference")
 require(os.access(contents / "MacOS" / info["CFBundleExecutable"], os.X_OK), "Invalid executable")

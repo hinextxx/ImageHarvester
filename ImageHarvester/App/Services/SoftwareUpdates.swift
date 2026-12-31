@@ -14,6 +14,7 @@
             private static let channel = "amd64"
         #endif
 
+        @ObservationIgnored private let placement = UpdateWindowPlacement()
         @ObservationIgnored private var controller: SPUStandardUpdaterController?
         @ObservationIgnored private weak var store: AppStore?
         @ObservationIgnored private var observations: Set<AnyCancellable> = []
@@ -39,7 +40,7 @@
                 else { return }
 
                 let controller = SPUStandardUpdaterController(
-                    startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+                    startingUpdater: false, updaterDelegate: self, userDriverDelegate: placement)
                 let updater = controller.updater
                 do { try updater.start() } catch { return }
                 self.controller = controller
@@ -69,6 +70,7 @@
 
         func check() {
             guard canCheck, !restartPending else { return }
+            placement.beginCheck()
             controller?.updater.checkForUpdates()
         }
 

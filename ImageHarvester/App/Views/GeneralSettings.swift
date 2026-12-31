@@ -68,8 +68,7 @@ struct GeneralSettings: View {
                 )
             }
             Section("About") {
-                LabeledContent("Image Harvester", value: "Native Preview")
-                LabeledContent("Version", value: Self.version)
+                LabeledContent("ImageHarvester", value: Self.version)
                 Text("Built with SwiftUI. ZIP handling uses ZIPFoundation; page parsing uses SwiftSoup.")
                     .font(.callout).foregroundStyle(.secondary)
             }

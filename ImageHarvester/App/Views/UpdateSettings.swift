@@ -44,7 +44,7 @@
                     } header: {
                         Text("Automatic Updates")
                     } footer: {
-                        Text("Image Harvester checks GitHub for updates. Your library stays on this Mac.")
+                        Text("ImageHarvester checks GitHub for updates. Your library stays on this Mac.")
                     }
                 } else {
                     Text("In-app updates are unavailable in this build. Download a release from GitHub.")

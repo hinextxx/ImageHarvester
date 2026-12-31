@@ -35,9 +35,9 @@ xcodebuild -project "$root/ImageHarvester.xcodeproj" -scheme ImageHarvester \
   'OTHER_SWIFT_FLAGS=$(inherited) -file-prefix-map "$(SRCROOT)=." -file-prefix-map "$(BUILD_DIR)=./build"' build
 
 products="$work/DerivedData/Build/Products/Release"
-app="$products/ImageHarvesterNative.app"
+app="$products/ImageHarvester.app"
 info="$app/Contents/Info.plist"
-executable="$app/Contents/MacOS/ImageHarvesterNative"
+executable="$app/Contents/MacOS/ImageHarvester"
 version="$(plutil -extract CFBundleShortVersionString raw "$info")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$(plutil -extract CFBundleIdentifier raw "$info")" == com.imageharvester.native ]]
@@ -65,7 +65,7 @@ package_slice() (
   trap 'rm -rf -- "$stage"' EXIT
   bundle="$stage/ImageHarvester.app"
   ditto --arch "$arch" --norsrc --noextattr --noacl "$app" "$bundle"
-  binary="$bundle/Contents/MacOS/ImageHarvesterNative"
+  binary="$bundle/Contents/MacOS/ImageHarvester"
   [[ "$(lipo -archs "$binary")" == "$arch" ]]
   # Drop linker debug symbols that include absolute Swift module paths.
   xcrun strip -S "$binary"
@@ -117,7 +117,7 @@ print(next(e["mount-point"] for e in entries if "mount-point" in e))')"
   trap 'hdiutil detach "$mount"; rm -rf -- "$stage"' EXIT
   "$python" "$tools/verify.py" "$mount" "$version" "$label"
   cmp "$root/../LICENSE" "$mount/ImageHarvester.app/Contents/Resources/ImageHarvester-LICENSE.txt"
-  [[ "$(lipo -archs "$mount/ImageHarvester.app/Contents/MacOS/ImageHarvesterNative")" == "$arch" ]]
+  [[ "$(lipo -archs "$mount/ImageHarvester.app/Contents/MacOS/ImageHarvester")" == "$arch" ]]
   codesign --verify --deep --strict --verbose=2 "$mount/ImageHarvester.app"
   hdiutil detach "$mount"
   trap 'rm -rf -- "$stage"' EXIT
