@@ -35,6 +35,7 @@ public struct DownloadImage: Codable, Equatable, Sendable, Identifiable {
     public let referer: URL?
     public var manualChoice: Bool?
     public var state: DownloadImageState
+    public var archivePage: Int?
     public var id: URL { url }
 
     public init(
@@ -47,7 +48,7 @@ public struct DownloadImage: Codable, Equatable, Sendable, Identifiable {
         self.state = state
     }
 
-    private enum CodingKeys: String, CodingKey { case url, referer, manualChoice, state }
+    private enum CodingKeys: String, CodingKey { case url, referer, manualChoice, state, archivePage }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -55,6 +56,7 @@ public struct DownloadImage: Codable, Equatable, Sendable, Identifiable {
         referer = try values.decodeIfPresent(URL.self, forKey: .referer)
         manualChoice = try values.decodeIfPresent(Bool.self, forKey: .manualChoice)
         state = try values.decodeIfPresent(DownloadImageState.self, forKey: .state) ?? .pending
+        archivePage = try values.decodeIfPresent(Int.self, forKey: .archivePage)
     }
 }
 

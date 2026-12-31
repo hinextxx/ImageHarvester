@@ -26,4 +26,51 @@ public actor LibraryRepository {
         try JSONEncoder().encode(items).write(
             to: root.appendingPathComponent("library.json"), options: .atomic)
     }
+
+    // Rename the library index last. A short-lived journal lets a restart finish
+    // the history write if the app stops between the two atomic replacements.
+    private struct PendingRepair: Codable {
+        let record: DownloadRecord
+        let filename: String
+    }
+
+    public static func commitRepair(
+        root: URL, library: [LibraryItem], history: [DownloadRecord], repaired: DownloadRecord
+    ) throws {
+        guard let item = library.first(where: { $0.id == repaired.libraryID }),
+            history.contains(repaired), item.pageCount == repaired.saved
+        else { throw HarvesterError.message("The repaired archive does not match the library.") }
+        let journal = root.appendingPathComponent("repair.json")
+        let encoder = JSONEncoder()
+        let index = try encoder.encode(library)
+        let records = try encoder.encode(history)
+        try encoder.encode(PendingRepair(record: repaired, filename: item.filename))
+            .write(to: journal, options: .atomic)
+        do {
+            try index.write(to: root.appendingPathComponent("library.json"), options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: journal)
+            throw error
+        }
+        // After the index commits the new ZIP must stay in place, even on a history error.
+        if (try? records.write(to: root.appendingPathComponent("downloads.json"), options: .atomic)) != nil {
+            try? FileManager.default.removeItem(at: journal)
+        }
+    }
+
+    public func recoverRepair(library: [LibraryItem], history: [DownloadRecord]) throws -> [DownloadRecord] {
+        let journal = root.appendingPathComponent("repair.json")
+        guard FileManager.default.fileExists(atPath: journal.path) else { return history }
+        let pending = try JSONDecoder().decode(PendingRepair.self, from: Data(contentsOf: journal))
+        var records = history
+        if library.contains(where: { $0.id == pending.record.libraryID && $0.filename == pending.filename }),
+            let index = records.firstIndex(where: { $0.id == pending.record.id })
+        {
+            records[index] = pending.record
+            try JSONEncoder().encode(records).write(
+                to: root.appendingPathComponent("downloads.json"), options: .atomic)
+        }
+        try FileManager.default.removeItem(at: journal)
+        return records
+    }
 }

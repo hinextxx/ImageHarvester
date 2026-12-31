@@ -228,11 +228,11 @@ import ZIPFoundation
     await restored.close()
 }
 
-private func samplePNG() throws -> Data {
+func samplePNG(width: Int = 12) throws -> Data {
     let context = try #require(
         CGContext(
-            data: nil, width: 12, height: 8, bitsPerComponent: 8,
-            bytesPerRow: 48, space: CGColorSpaceCreateDeviceRGB(),
+            data: nil, width: width, height: 8, bitsPerComponent: 8,
+            bytesPerRow: 4 * width, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     let image = try #require(context.makeImage())
     let encoded = NSMutableData()

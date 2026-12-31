@@ -9,6 +9,8 @@ struct DownloadRow: View {
     let cancel: () -> Void
     let resume: () -> Void
     let retry: () -> Void
+    let repair: () -> Void
+    let downloadBusy: Bool
     let read: () -> Void
     let captureAgain: () -> Void
     let remove: () -> Void
@@ -130,11 +132,17 @@ struct DownloadRow: View {
             }
             Button("Capture Again…", systemImage: "arrow.clockwise", action: captureAgain)
                 .help("Review this page in Capture using the current filters")
-            if record.canRetry {
+            if record.canRepair, archive != nil {
+                Button("Retry Failed Images", systemImage: "arrow.clockwise.circle", action: repair)
+                    .disabled(downloadBusy)
+                    .help("Fill missing pages in the same archive without downloading saved images again")
+            } else if record.canRetry {
                 if record.canResume {
                     Button("Resume Download", systemImage: "play.circle", action: resume)
+                        .disabled(downloadBusy)
                 }
                 Button("Retry Download", systemImage: "arrow.clockwise.circle", action: retry)
+                    .disabled(downloadBusy)
             }
             Button("Remove Record…", systemImage: "trash", role: .destructive, action: remove)
         }

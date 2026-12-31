@@ -130,6 +130,7 @@ struct DownloadsView: View {
             cancel: { store.cancelDownload(record.id) },
             resume: { store.resumeDownload(record) },
             retry: { store.retryDownload(record) },
+            repair: { store.repairDownload(record.id) }, downloadBusy: store.hasDownload,
             read: { store.readerItem = archive },
             captureAgain: {
                 if store.capture != nil || store.isParsing {

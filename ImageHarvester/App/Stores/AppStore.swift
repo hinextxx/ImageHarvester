@@ -71,6 +71,7 @@ final class AppStore {
     @ObservationIgnored private let web = WebClient()
     @ObservationIgnored private var parseTask: Task<Void, Never>?
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
+    @ObservationIgnored private var originalDuringRepair: DownloadRecord?
     @ObservationIgnored private var activeDownloadID: UUID?
     @ObservationIgnored private var persistenceTask: Task<Void, Error>?
     #if os(iOS)
@@ -132,6 +133,7 @@ final class AppStore {
                     }
                 #endif
             }
+            loadedDownloads = try await repo.recoverRepair(library: loaded, history: loadedDownloads)
             var loadedPreferences = Preferences()
             let settings = dataRoot.appendingPathComponent("preferences.json")
             if FileManager.default.fileExists(atPath: settings.path) {
@@ -384,7 +386,13 @@ final class AppStore {
     private func saveHistory() {
         guard let root else { return }
         do {
-            try JSONEncoder().encode(downloads).write(
+            var records = downloads
+            if let previous = originalDuringRepair,
+                let i = records.firstIndex(where: { $0.id == previous.id })
+            {
+                records[i] = previous
+            }
+            try JSONEncoder().encode(records).write(
                 to: root.appendingPathComponent("downloads.json"), options: .atomic)
         } catch { self.error = "Could not save download history: \(error.localizedDescription)" }
     }
@@ -434,6 +442,91 @@ final class AppStore {
             total: images.count,
             images: descriptors, filter: snapshot, useTitle: useTitle)
         startPlatformDownload(record, root: root)
+    }
+
+    func repairDownload(_ id: UUID) {
+        guard isReady, !hasDownload, let root, let previous = downloads.first(where: { $0.id == id }),
+            previous.canRepair, let item = items.first(where: { $0.id == previous.libraryID }),
+            let source = fileURL(item)
+        else { return }
+        let target = root.appendingPathComponent(
+            ArchiveTitle.filename(for: item.title, id: UUID(), useTitle: previous.useTitle))
+        originalDuringRepair = previous
+        activeDownloadID = id
+        update(id) {
+            $0.status = .downloading
+            $0.processed = 0
+            $0.detail = "Retrying failed images and restoring the original page order…"
+        }
+        let web = self.web
+        // Keep the previous record on disk until the replacement has been verified and committed.
+        downloadTask = Task {
+            defer {
+                originalDuringRepair = nil
+                activeDownloadID = nil
+                downloadTask = nil
+            }
+            var staged = false
+            do {
+                let repair = try await ArchiveRepair.prepare(
+                    record: previous, source: source, destination: target,
+                    fetch: { image in
+                        try await web.image(image.url, referer: image.referer ?? previous.source)
+                    },
+                    progress: { [weak self] count in
+                        await self?.repairProgress(id, count: count)
+                    })
+                staged = true
+                try Task.checkCancellation()
+                update(id) { $0.status = .finishing }
+                guard repair.record.saved > previous.saved else {
+                    try? FileManager.default.removeItem(at: target)
+                    update(id) { $0 = repair.record }
+                    originalDuringRepair = nil
+                    saveHistory()
+                    return
+                }
+                #if os(macOS)
+                    NotificationCenter.default.post(name: SoftwareUpdates.saveReadingPositions, object: nil)
+                #endif
+                // Drain all earlier saves before atomically publishing the new library snapshot.
+                while let pending = persistenceTask {
+                    try await pending.value
+                    if pending == persistenceTask { break }
+                }
+                guard
+                    let index = items.firstIndex(where: { $0.id == item.id && $0.filename == item.filename }),
+                    let historyIndex = downloads.firstIndex(where: { $0.id == id }),
+                    FileManager.default.fileExists(atPath: source.path)
+                else { throw HarvesterError.message("The original archive is no longer available.") }
+                var library = items
+                library[index] = try repair.applying(to: items[index], filename: target.lastPathComponent)
+                var history = downloads
+                history[historyIndex] = repair.record
+                try LibraryRepository.commitRepair(
+                    root: root, library: library, history: history, repaired: repair.record)
+                items = library
+                downloads = history
+                if !library.contains(where: { $0.filename == item.filename }) {
+                    try? FileManager.default.removeItem(at: source)
+                }
+            } catch {
+                if staged { try? FileManager.default.removeItem(at: target) }
+                update(id) {
+                    $0 = previous
+                    $0.detail =
+                        Task.isCancelled
+                        ? "Repair cancelled. The original archive is unchanged."
+                        : "Could not repair this archive. \(error.localizedDescription)"
+                }
+                originalDuringRepair = nil
+                saveHistory()
+            }
+        }
+    }
+
+    private func repairProgress(_ id: UUID, count: Int) {
+        update(id) { $0.processed = count }
     }
 
     func retryDownload(_ previous: DownloadRecord) {
@@ -546,6 +639,7 @@ final class AppStore {
                                     manualChoice: result.image.manualChoice)
                                 update(record.id) {
                                     if saved {
+                                        $0.images[result.index].archivePage = $0.saved
                                         $0.saved += 1
                                         $0.images[result.index].state = .saved
                                     } else {
@@ -716,6 +810,7 @@ final class AppStore {
                                         manualChoice: result.image.manualChoice)
                                     update(record.id) {
                                         if saved {
+                                            $0.images[result.index].archivePage = $0.saved
                                             $0.saved += 1
                                             $0.images[result.index].state = .saved
                                         } else {
@@ -837,6 +932,7 @@ final class AppStore {
                     manualChoice: record.images[imageIndex].manualChoice)
                 update(downloadID) {
                     if saved {
+                        $0.images[imageIndex].archivePage = $0.saved
                         $0.saved += 1
                         $0.images[imageIndex].state = .saved
                     } else {

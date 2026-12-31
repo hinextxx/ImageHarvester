@@ -64,9 +64,9 @@ public struct ImageFilter: Codable, Sendable, Equatable {
 public struct LibraryItem: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
     public var title: String
-    public let filename: String
+    public private(set) var filename: String
     public let source: URL?
-    public let pageCount: Int
+    public private(set) var pageCount: Int
     public let createdAt: Date
     public var lastPage: Int
     public var lastScrollFraction: Double?
@@ -165,6 +165,17 @@ extension LibraryItem {
             let fraction = (Double(index) + (lastScrollFraction ?? 1)) / Double(max(1, pageCount))
             return min(99, max(1, Int(fraction * 100)))
         }
+    }
+
+    mutating func replacePages(filename: String, count: Int, mapping: [Int]) {
+        let status = readingStatus
+        if status != .unread || lastOpenedAt != nil || lastPage != 0 || lastScrollFraction != nil {
+            lastPage = mapping[lastPage]
+        }
+        bookmarks = Set(bookmarks.map { mapping[$0] })
+        pageCount = count
+        self.filename = filename
+        savedReadingStatus = status
     }
 
     // Manual labels never move the saved position or clear bookmarks.
