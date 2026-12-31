@@ -430,7 +430,8 @@ final class AppStore {
                 url: $0.url, referer: $0.referer, manualChoice: manualChoices[$0.url])
         }
         let record = DownloadRecord(
-            title: customCaptureTitle ?? capture.title, source: capture.url, sources: capture.sources, total: images.count,
+            title: customCaptureTitle ?? capture.title, source: capture.url, sources: capture.sources,
+            total: images.count,
             images: descriptors, filter: snapshot, useTitle: useTitle)
         startPlatformDownload(record, root: root)
     }
@@ -583,7 +584,8 @@ final class AppStore {
                         "No images were saved. Check the filters and failed requests.")
                 }
                 try Task.checkCancellation()
-                let filename = ArchiveTitle.filename(for: record.title, id: record.id, useTitle: record.useTitle)
+                let filename = ArchiveTitle.filename(
+                    for: record.title, id: record.id, useTitle: record.useTitle)
                 let destination = root.appendingPathComponent(filename)
                 try FileManager.default.moveItem(at: partial, to: destination)
                 try? FileManager.default.removeItem(at: checkpoint)
@@ -753,7 +755,8 @@ final class AppStore {
                         throw HarvesterError.message(
                             "No images were saved. Check the filters and failed requests.")
                     }
-                    let filename = ArchiveTitle.filename(for: durableRecord.title, id: durableRecord.id, useTitle: durableRecord.useTitle)
+                    let filename = ArchiveTitle.filename(
+                        for: durableRecord.title, id: durableRecord.id, useTitle: durableRecord.useTitle)
                     let destination = root.appendingPathComponent(filename)
                     try FileManager.default.moveItem(at: partial, to: destination)
                     try? FileManager.default.removeItem(at: checkpoint)
@@ -859,7 +862,8 @@ final class AppStore {
                     saveHistory()
                     return
                 }
-                let filename = ArchiveTitle.filename(for: updated.title, id: updated.id, useTitle: updated.useTitle)
+                let filename = ArchiveTitle.filename(
+                    for: updated.title, id: updated.id, useTitle: updated.useTitle)
                 let destination = root.appendingPathComponent(filename)
                 try FileManager.default.moveItem(at: partial, to: destination)
                 try? FileManager.default.removeItem(at: checkpoint)

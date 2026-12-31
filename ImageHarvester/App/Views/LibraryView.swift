@@ -204,7 +204,8 @@ struct LibraryView: View {
             } label: {
                 Label(
                     "Library Options",
-                    systemImage: readingStatus == nil ? "ellipsis.circle" : "line.3.horizontal.decrease.circle.fill"
+                    systemImage: readingStatus == nil
+                        ? "ellipsis.circle" : "line.3.horizontal.decrease.circle.fill"
                 )
             }.help("Sort, filter and resize covers")
             Button("Import Archive", systemImage: "plus") { store.importPresented = true }

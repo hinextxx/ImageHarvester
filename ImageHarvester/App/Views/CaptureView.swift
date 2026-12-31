@@ -3,10 +3,9 @@ import SwiftUI
 
 struct CaptureView: View {
     @Bindable var store: AppStore
-    var loadImage: CaptureImageLoader = { url, referer in
-        try await ImagePipeline.shared.remote(url, referer: referer)
+    var loadImage: CaptureImageLoader = { url, referer, maxPixel in
+        try await ImagePipeline.shared.remote(url, referer: referer, maxPixel: maxPixel)
     }
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var urlFocused: Bool
     #if os(macOS)
         @SceneStorage("capture.inspector") private var inspector = false
@@ -234,36 +233,10 @@ struct CaptureView: View {
                     ContentUnavailableView(
                         "No images found", systemImage: "photo",
                         description: Text("This page may require JavaScript or a sign-in."))
-                } else if visible.isEmpty {
-                    ContentUnavailableView {
-                        Label("No kept images", systemImage: "photo.on.rectangle")
-                    } description: {
-                        Text("Show all images to change your selection or adjust the filters.")
-                    } actions: {
-                        Button("Show All Images") { store.hideExcluded = false }
-                    }
                 } else {
-                    LazyVGrid(
-                        columns: [
-                            GridItem(
-                                .adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 260 : 140),
-                                spacing: 8)
-                        ],
-                        spacing: 8
-                    ) {
-                        ForEach(visible, id: \.element.id) { index, image in
-                            CaptureThumbnail(
-                                url: image.url, referer: image.referer ?? capture.url, number: index + 1,
-                                keep: Binding(
-                                    get: { store.keep(image.url) },
-                                    set: { store.overrides[image.url] = $0 }),
-                                loadImage: loadImage
-                            ) { store.metadata[image.url] = $0 }
-                        }
-                    }
-                    // Re-parsing the same URL must report dimensions again, even with cached images.
-                    .id(store.captureRevision)
-                    .disabled(store.isParsing)
+                    CaptureImageGrid(store: store, capture: capture, visible: visible, loadImage: loadImage)
+                        // A fresh scan must report dimensions again, even with cached images.
+                        .id(store.captureRevision)
                 }
             }
             .padding(16)

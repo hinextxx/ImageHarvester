@@ -22,7 +22,7 @@
         }
 
         // Generated in memory: Canvas previews never access network or development data.
-        nonisolated static func image(_ url: URL, _: URL) async throws -> LoadedImage {
+        nonisolated static func image(_ url: URL, _: URL, _: Int) async throws -> LoadedImage {
             guard
                 let context = CGContext(
                     data: nil, width: 240, height: 160, bitsPerComponent: 8, bytesPerRow: 960,
@@ -68,7 +68,7 @@
 
     #Preview("Capture - Preview Failure") {
         NavigationStack {
-            CaptureView(store: CapturePreview.store()) { _, _ in
+            CaptureView(store: CapturePreview.store()) { _, _, _ in
                 throw HarvesterError.message("Preview unavailable")
             }
         }
