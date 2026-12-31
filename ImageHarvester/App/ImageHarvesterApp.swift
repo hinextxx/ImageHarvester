@@ -38,11 +38,13 @@ struct ImageHarvesterApp: App {
                 NavigationStack {
                     if let item = store.items.first(where: { $0.id == id }), let url = store.fileURL(item) {
                         ReaderView(item: item, url: url, embedded: false) {
-                            store.savePage(item.id, page: $0, scrollFraction: $1)
+                            store.savePage(item.id, location: $0, scrollFraction: $1, readingURL: url)
                         } toggleBookmark: {
                             store.toggleBookmark(item.id, page: $0)
+                        } opened: {
+                            store.markOpened(item.id, readingURL: url)
                         }
-                        .onAppear { store.markOpened(item.id) }
+                        .id(url)
                     } else {
                         ContentUnavailableView("Archive Unavailable", systemImage: "book.closed")
                     }

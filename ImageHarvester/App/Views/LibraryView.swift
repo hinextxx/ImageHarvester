@@ -6,6 +6,9 @@ struct LibraryView: View {
     var loadImage: LibraryCoverLoader = { try await ImagePipeline.shared.cover($0) }
     @State private var search = ""
     @State private var favoritesOnly = false
+    @State private var readingStatus: ReadingStatus?
+    @State private var renaming: HarvesterCore.LibraryItem?
+    @State private var draftTitle = ""
     @State private var sort = LibraryQuery.Sort.recent
     @SceneStorage("library.coverSize") private var coverSize = LibraryCoverSize.medium.rawValue
     @State private var selection: Set<UUID> = []
@@ -18,7 +21,8 @@ struct LibraryView: View {
     #endif
 
     private var query: LibraryQuery {
-        LibraryQuery(search: search, favoritesOnly: favoritesOnly, sort: sort)
+        LibraryQuery(
+            search: search, favoritesOnly: favoritesOnly, sort: sort, readingStatus: readingStatus)
     }
     private var visible: [HarvesterCore.LibraryItem] { query.items(from: store.items) }
     private var selected: [HarvesterCore.LibraryItem] { query.selected(from: store.items, ids: selection) }
@@ -55,6 +59,17 @@ struct LibraryView: View {
                     selecting = false
                     selection = []
                 }
+            }
+            .alert(
+                "Rename Archive",
+                isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+                presenting: renaming
+            ) { archive in
+                TextField("Title", text: $draftTitle)
+                Button("Cancel", role: .cancel) {}
+                Button("Rename") { store.renameArchive(archive.id, to: draftTitle) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(ArchiveTitle.normalized(draftTitle) == nil)
             }
             .confirmationDialog(
                 deleting.count == 1 ? "Delete this archive?" : "Delete \(deleting.count) archives?",
@@ -93,15 +108,16 @@ struct LibraryView: View {
                 Button("New Capture") { store.showCapture() }.buttonStyle(.bordered)
             }
         } else if visible.isEmpty {
-            if !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if readingStatus != nil || !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 ContentUnavailableView {
                     Label("No Matching Archives", systemImage: "magnifyingglass")
                 } description: {
-                    Text("Try another title or clear search and Favorites Only.")
+                    Text("Try another title or clear the filters.")
                 } actions: {
                     Button("Clear Filters") {
                         search = ""
                         favoritesOnly = false
+                        readingStatus = nil
                     }
                 }
             } else {
@@ -118,7 +134,8 @@ struct LibraryView: View {
                 MacLibraryGrid(
                     items: visible, root: root, coverSize: size, selection: $selection,
                     loadImage: loadImage, open: { store.readerItem = $0 },
-                    favorite: favorite, delete: { if !isDeleting { deleting = $0 } })
+                    favorite: favorite, rename: rename, markRead: markRead,
+                    delete: { if !isDeleting { deleting = $0 } })
             #else
                 mobileGrid
             #endif
@@ -167,6 +184,16 @@ struct LibraryView: View {
                         Divider()
                     }
                 #endif
+                if !selected.isEmpty {
+                    archiveActions(selected)
+                    Divider()
+                }
+                Picker("Reading Status", selection: $readingStatus) {
+                    Text("All").tag(nil as ReadingStatus?)
+                    ForEach(ReadingStatus.allCases, id: \.self) { status in
+                        Text(status.rawValue).tag(Optional(status))
+                    }
+                }
                 Picker("Sort by", selection: $sort) {
                     ForEach(LibraryQuery.Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
@@ -175,11 +202,37 @@ struct LibraryView: View {
                 }
                 Toggle("Favorites Only", isOn: $favoritesOnly)
             } label: {
-                Label("Library Options", systemImage: "ellipsis.circle")
+                Label(
+                    "Library Options",
+                    systemImage: readingStatus == nil ? "ellipsis.circle" : "line.3.horizontal.decrease.circle.fill"
+                )
             }.help("Sort, filter and resize covers")
             Button("Import Archive", systemImage: "plus") { store.importPresented = true }
                 .disabled(!store.isReady || store.isImporting)
         }
+    }
+
+    @ViewBuilder private func archiveActions(_ items: [HarvesterCore.LibraryItem]) -> some View {
+        if items.count == 1, let item = items.first {
+            Button("Rename…", systemImage: "pencil") { rename(item) }
+        }
+        if items.contains(where: { $0.readingStatus != .read }) {
+            Button("Mark as Read", systemImage: "checkmark.circle") { markRead(true, items) }
+        }
+        if items.contains(where: { $0.readingStatus != .unread }) {
+            Button("Mark as Unread", systemImage: "circle") { markRead(false, items) }
+        }
+    }
+
+    private func rename(_ item: HarvesterCore.LibraryItem) {
+        guard !isDeleting else { return }
+        draftTitle = item.title
+        renaming = item
+    }
+
+    private func markRead(_ read: Bool, _ items: [HarvesterCore.LibraryItem]) {
+        guard !isDeleting else { return }
+        store.setRead(read, ids: Set(items.map(\.id)))
     }
 
     private var favoriteButton: some View {
@@ -231,6 +284,7 @@ struct LibraryView: View {
                                 .accessibilityAddTraits(selection.contains(item.id) ? .isSelected : [])
                                 .contextMenu {
                                     Button("Read", systemImage: "book") { store.readerItem = item }
+                                    archiveActions([item])
                                     Button(
                                         item.favorite ? "Remove from Favorites" : "Add to Favorites",
                                         systemImage: "heart"

@@ -43,11 +43,16 @@ struct LibraryCover: View {
                 .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
             HStack(spacing: 4) {
                 Text(item.pageCount == 1 ? "1 page" : "\(item.pageCount) pages")
-                if item.lastPage > 0, item.pageCount > 0 {
-                    Text("· \(min(100, Int(Double(item.lastPage + 1) / Double(item.pageCount) * 100)))%")
-                        .accessibilityLabel(
-                            "\(min(100, Int(Double(item.lastPage + 1) / Double(item.pageCount) * 100))) percent read"
-                        )
+                switch item.readingStatus {
+                case .unread:
+                    Circle().fill(Color.accentColor).frame(width: 6, height: 6)
+                        .accessibilityLabel("Unread")
+                case .reading:
+                    Text("· \(item.percentRead)%").monospacedDigit()
+                        .accessibilityLabel("\(item.percentRead) percent read")
+                case .read:
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+                        .accessibilityLabel("Read")
                 }
                 Spacer(minLength: 0)
                 if item.favorite {
@@ -60,7 +65,7 @@ struct LibraryCover: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue(selected ? "Selected" : "")
-        .help(item.title + (failed ? " — Cover unavailable" : ""))
+        .help(item.title + " — " + item.readingStatus.rawValue + (failed ? " — Cover unavailable" : ""))
         .task(id: url) {
             image = nil
             failed = false

@@ -112,14 +112,17 @@ struct ContentView: View {
                         get: { store.workspace == workspace && store.readerItem != nil },
                         set: { if !$0, store.workspace == workspace { store.readerItem = nil } })
                 ) {
-                    if let item = store.readerItem, let url = store.fileURL(item) {
+                    if let id = store.readerItem?.id, let item = store.items.first(where: { $0.id == id }),
+                        let url = store.fileURL(item)
+                    {
                         ReaderView(item: item, url: url) {
-                            store.savePage(item.id, page: $0, scrollFraction: $1)
+                            store.savePage(item.id, location: $0, scrollFraction: $1, readingURL: url)
                         } toggleBookmark: {
                             store.toggleBookmark(item.id, page: $0)
+                        } opened: {
+                            store.markOpened(item.id, readingURL: url)
                         }
-                        .onAppear { store.markOpened(item.id) }
-                        .id(item.id)
+                        .id(url)
                     }
                 }
         }

@@ -296,22 +296,41 @@ final class AppStore {
         }
         persistReportingErrors()
     }
-    func savePage(_ id: UUID, page: Int, scrollFraction: Double? = nil) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        let clamped = min(max(0, page), max(0, items[index].pageCount - 1))
-        let fraction = scrollFraction.map { min(1, max(0, $0)) }
-        guard items[index].lastPage != clamped || items[index].lastScrollFraction != fraction else { return }
-        items[index].lastPage = clamped
-        items[index].lastScrollFraction = fraction
+
+    func renameArchive(_ id: UUID, to value: String) {
+        guard let title = ArchiveTitle.normalized(value),
+            let index = items.firstIndex(where: { $0.id == id }), items[index].title != title
+        else { return }
+        items[index].title = title
         persistReportingErrors()
     }
-    func markOpened(_ id: UUID) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        let now = Date()
-        if let previous = items[index].lastOpenedAt, now.timeIntervalSince(previous) < 1 { return }
-        items[index].lastOpenedAt = now
+
+    func setRead(_ read: Bool, ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        for index in items.indices where ids.contains(items[index].id) {
+            items[index].markRead(read)
+        }
         persistReportingErrors()
     }
+
+    func savePage(_ id: UUID, location: ReaderLocation, scrollFraction: Double?, readingURL: URL) {
+        // A repaired archive can replace the file while its previous reader is closing.
+        guard let index = items.firstIndex(where: { $0.id == id }), fileURL(items[index]) == readingURL
+        else { return }
+        var item = items[index]
+        item.savePosition(location, scrollFraction: scrollFraction)
+        guard item != items[index] else { return }
+        items[index] = item
+        persistReportingErrors()
+    }
+
+    func markOpened(_ id: UUID, readingURL: URL) {
+        guard let index = items.firstIndex(where: { $0.id == id }), fileURL(items[index]) == readingURL
+        else { return }
+        items[index].markOpened(at: .now)
+        persistReportingErrors()
+    }
+
     func toggleBookmark(_ id: UUID, page: Int) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         let clamped = min(max(0, page), max(0, items[index].pageCount - 1))

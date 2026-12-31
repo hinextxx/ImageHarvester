@@ -13,6 +13,8 @@
         let loadImage: LibraryCoverLoader
         let open: (HarvesterCore.LibraryItem) -> Void
         let favorite: ([HarvesterCore.LibraryItem]) -> Void
+        let rename: (HarvesterCore.LibraryItem) -> Void
+        let markRead: (Bool, [HarvesterCore.LibraryItem]) -> Void
         let delete: ([HarvesterCore.LibraryItem]) -> Void
 
         func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -189,7 +191,16 @@
                 let items = selectedItems
                 guard !items.isEmpty else { return nil }
                 let menu = NSMenu()
-                if items.count == 1 { add("Read", action: #selector(read), items: items, to: menu) }
+                if items.count == 1 {
+                    add("Read", action: #selector(read), items: items, to: menu)
+                    add("Rename…", action: #selector(rename), items: items, to: menu)
+                }
+                if items.contains(where: { $0.readingStatus != .read }) {
+                    add("Mark as Read", action: #selector(markRead), items: items, to: menu)
+                }
+                if items.contains(where: { $0.readingStatus != .unread }) {
+                    add("Mark as Unread", action: #selector(markUnread), items: items, to: menu)
+                }
                 add(
                     items.allSatisfy(\.favorite) ? "Remove from Favorites" : "Add to Favorites",
                     action: #selector(favoriteItems), items: items, to: menu)
@@ -210,6 +221,24 @@
             @objc private func read(_ sender: NSMenuItem) {
                 if let item = (sender.representedObject as? [HarvesterCore.LibraryItem])?.first {
                     parent.open(item)
+                }
+            }
+
+            @objc private func rename(_ sender: NSMenuItem) {
+                if let item = (sender.representedObject as? [HarvesterCore.LibraryItem])?.first {
+                    parent.rename(item)
+                }
+            }
+
+            @objc private func markRead(_ sender: NSMenuItem) {
+                if let items = sender.representedObject as? [HarvesterCore.LibraryItem] {
+                    parent.markRead(true, items)
+                }
+            }
+
+            @objc private func markUnread(_ sender: NSMenuItem) {
+                if let items = sender.representedObject as? [HarvesterCore.LibraryItem] {
+                    parent.markRead(false, items)
                 }
             }
 
@@ -244,7 +273,13 @@
 
         override func keyDown(with event: NSEvent) {
             let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
-            if modifiers.isEmpty, event.keyCode == 36 || event.keyCode == 76 {
+            if modifiers.isEmpty, event.keyCode == 36 {
+                if let bridge, bridge.selectedItems.count == 1, let item = bridge.selectedItems.first {
+                    bridge.parent.rename(item)
+                }
+            } else if (modifiers.isEmpty && event.keyCode == 76)
+                || (modifiers == .command && event.keyCode == 125)
+            {
                 bridge?.openSelection()
             } else if modifiers.isEmpty, event.keyCode == 51 || event.keyCode == 117 {
                 if let bridge, !bridge.selectedItems.isEmpty { bridge.parent.delete(bridge.selectedItems) }

@@ -4,7 +4,8 @@ import SwiftUI
 struct ReaderView: View {
     let item: HarvesterCore.LibraryItem
     let url: URL
-    let savePage: (Int, Double?) -> Void
+    let savePage: (ReaderLocation, Double?) -> Void
+    let opened: () -> Void
     let toggleBookmark: (Int) -> Void
     let embedded: Bool
     let loadContent: ReaderContentLoader
@@ -33,17 +34,19 @@ struct ReaderView: View {
         item: HarvesterCore.LibraryItem, url: URL,
         loadContent: @escaping ReaderContentLoader = ReaderContent.archive,
         embedded: Bool = true,
-        savePage: @escaping (Int, Double?) -> Void,
-        toggleBookmark: @escaping (Int) -> Void = { _ in }
+        savePage: @escaping (ReaderLocation, Double?) -> Void,
+        toggleBookmark: @escaping (Int) -> Void = { _ in },
+        opened: @escaping () -> Void = {}
     ) {
         self.item = item
         self.url = url
         self.savePage = savePage
+        self.opened = opened
         self.toggleBookmark = toggleBookmark
         self.embedded = embedded
         self.loadContent = loadContent
         _mode = State(initialValue: item.lastScrollFraction == nil ? .single : .continuous)
-        _direction = State(initialValue: .leftToRight)
+        _direction = State(initialValue: item.lastReadingDirection)
         _bookmarks = State(initialValue: item.bookmarks)
         _page = State(initialValue: max(0, item.lastPage))
         _scrollFraction = State(initialValue: min(1, max(0, item.lastScrollFraction ?? 0)))
@@ -72,7 +75,7 @@ struct ReaderView: View {
         #if os(macOS)
             .navigationBarBackButtonHidden()
             .onReceive(NotificationCenter.default.publisher(for: SoftwareUpdates.saveReadingPositions)) { _ in
-                if reader.isOpen { savePage(page, mode == .continuous ? scrollFraction : nil) }
+                savePosition()
             }
             .frame(minWidth: 440, minHeight: 400)
             .focusedSceneValue(
@@ -83,7 +86,10 @@ struct ReaderView: View {
                     setZoom: { zoom = $0 }, toggleInspector: { inspector.toggle() },
                     goBack: embedded ? { dismiss() } : nil))
         #endif
-        .task(id: openAttempt) { await reader.open(url, using: loadContent) }
+        .task(id: openAttempt) {
+            await reader.open(url, using: loadContent)
+            if reader.isOpen && !Task.isCancelled { opened() }
+        }
         .task(id: loadID) {
             if reader.isOpen {
                 if mode != .continuous { await reader.load(pages: location.pages) }
@@ -113,7 +119,7 @@ struct ReaderView: View {
             scrollRequest = UUID()
         }
         .onDisappear {
-            if reader.isOpen { savePage(page, mode == .continuous ? scrollFraction : nil) }
+            savePosition()
             reader.close()
         }
     }
@@ -325,6 +331,11 @@ struct ReaderView: View {
         ReaderPager(
             location: location, enabled: reader.isOpen && !reader.loading,
             previous: previous, next: next, jumpPresented: $jumpPresented, jump: jump)
+    }
+
+    private func savePosition() {
+        guard reader.isOpen, reader.error == nil else { return }
+        savePage(location, mode == .continuous ? scrollFraction : nil)
     }
 
     private func jump(_ index: Int) {

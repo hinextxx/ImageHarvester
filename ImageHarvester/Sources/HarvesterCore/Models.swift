@@ -71,6 +71,8 @@ public struct LibraryItem: Identifiable, Codable, Sendable, Equatable {
     public var lastPage: Int
     public var lastScrollFraction: Double?
     public var lastOpenedAt: Date?
+    public var lastReadingDirection: ReadingDirection = .leftToRight
+    private var savedReadingStatus: ReadingStatus?
     public var bookmarks: Set<Int>
     public var favorite: Bool
     public init(
@@ -94,7 +96,7 @@ public struct LibraryItem: Identifiable, Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, filename, source, pageCount, createdAt, lastPage, lastScrollFraction
-        case lastOpenedAt, bookmarks, favorite
+        case lastOpenedAt, lastReadingDirection, savedReadingStatus, bookmarks, favorite
     }
 
     public init(from decoder: any Decoder) throws {
@@ -108,8 +110,67 @@ public struct LibraryItem: Identifiable, Codable, Sendable, Equatable {
         lastPage = try values.decode(Int.self, forKey: .lastPage)
         lastScrollFraction = try values.decodeIfPresent(Double.self, forKey: .lastScrollFraction)
         lastOpenedAt = try values.decodeIfPresent(Date.self, forKey: .lastOpenedAt)
+        lastReadingDirection =
+            try values.decodeIfPresent(ReadingDirection.self, forKey: .lastReadingDirection) ?? .leftToRight
+        savedReadingStatus = try values.decodeIfPresent(ReadingStatus.self, forKey: .savedReadingStatus)
         bookmarks = try values.decodeIfPresent(Set<Int>.self, forKey: .bookmarks) ?? []
         favorite = try values.decodeIfPresent(Bool.self, forKey: .favorite) ?? false
+    }
+}
+
+public enum ArchiveTitle {
+    public static func normalized(_ value: String) -> String? {
+        let title = value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return title.isEmpty ? nil : title
+    }
+}
+
+public enum ReadingStatus: String, CaseIterable, Codable, Sendable {
+    case unread = "Unread"
+    case reading = "Reading"
+    case read = "Read"
+}
+
+extension LibraryItem {
+    public var readingStatus: ReadingStatus {
+        if let savedReadingStatus { return savedReadingStatus }
+        // Previous libraries only recorded the position and the last time an archive was opened.
+        guard lastOpenedAt != nil || lastPage > 0 || lastScrollFraction != nil else { return .unread }
+        return lastPage == pageCount - 1 && (lastScrollFraction ?? 1) >= 1 ? .read : .reading
+    }
+
+    public var percentRead: Int {
+        switch readingStatus {
+        case .unread: return 0
+        case .read: return 100
+        case .reading:
+            let index = lastReadingDirection.isRTL ? pageCount - 1 - lastPage : lastPage
+            let fraction = (Double(index) + (lastScrollFraction ?? 1)) / Double(max(1, pageCount))
+            return min(99, max(1, Int(fraction * 100)))
+        }
+    }
+
+    // Manual labels never move the saved position or clear bookmarks.
+    public mutating func markRead(_ read: Bool) {
+        savedReadingStatus = read ? .read : .unread
+    }
+
+    public mutating func markOpened(at date: Date) {
+        if readingStatus != .read { savedReadingStatus = .reading }
+        lastOpenedAt = date
+    }
+
+    public mutating func savePosition(_ location: ReaderLocation, scrollFraction: Double?) {
+        guard pageCount > 0, location.count > 0 else { return }
+        let wasRead = readingStatus == .read
+        lastPage = min(max(0, location.page), pageCount - 1)
+        lastReadingDirection = location.direction
+        lastScrollFraction = scrollFraction.map { min(1, max(0, $0)) }
+        let finished =
+            location.mode == .continuous
+            ? lastPage == pageCount - 1 && lastScrollFraction == 1
+            : !location.canGoForward
+        savedReadingStatus = wasRead || finished ? .read : .reading
     }
 }
 

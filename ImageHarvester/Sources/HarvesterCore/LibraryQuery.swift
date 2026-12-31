@@ -10,17 +10,23 @@ public struct LibraryQuery: Sendable {
     public var search: String
     public var favoritesOnly: Bool
     public var sort: Sort
+    public var readingStatus: ReadingStatus?
 
-    public init(search: String = "", favoritesOnly: Bool = false, sort: Sort = .recent) {
+    public init(
+        search: String = "", favoritesOnly: Bool = false, sort: Sort = .recent,
+        readingStatus: ReadingStatus? = nil
+    ) {
         self.search = search
         self.favoritesOnly = favoritesOnly
         self.sort = sort
+        self.readingStatus = readingStatus
     }
 
     public func items(from library: [LibraryItem]) -> [LibraryItem] {
         let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return library.filter {
             (!favoritesOnly || $0.favorite)
+                && (readingStatus == nil || $0.readingStatus == readingStatus)
                 && (term.isEmpty || $0.title.localizedStandardContains(term))
         }.sorted {
             switch sort {
