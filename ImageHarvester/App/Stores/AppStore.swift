@@ -62,6 +62,22 @@ final class AppStore {
         @ObservationIgnored private let backgroundTransfers = IOSBackgroundTransferService.shared
         @ObservationIgnored private var backgroundMonitorTask: Task<Void, Never>?
     #endif
+    #if os(macOS)
+        let updates = SoftwareUpdates()
+        var isBusyForUpdate: Bool {
+            isImporting || importPresented || hasDownload || downloadTask != nil
+        }
+
+        func flushLibraryForUpdate() async throws {
+            // Save a fresh snapshot on each attempt, including retries after disk errors.
+            var save = persist()
+            while true {
+                try await save.value
+                guard let latest = persistenceTask, latest != save else { return }
+                save = latest
+            }
+        }
+    #endif
     var hasDownload: Bool { downloads.contains(where: \.isRunning) }
     var kept: [CaptureImage] { capture?.images.filter { keep($0.url) } ?? [] }
 
@@ -114,6 +130,9 @@ final class AppStore {
             downloads = loadedDownloads
             preferences = loadedPreferences
             isReady = true
+            #if os(macOS)
+                updates.start(store: self)
+            #endif
             #if os(iOS)
                 await backgroundTransfers.configure(root: dataRoot)
                 let pendingTransfers = await backgroundTransfers.pendingTransfers()

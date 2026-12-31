@@ -3,6 +3,7 @@
 import os
 import plistlib
 import sys
+import subprocess
 from pathlib import Path
 
 from ds_store import DSStore
@@ -32,10 +33,42 @@ icon = (contents / "Resources/AppIcon.icns").read_bytes()
 require(icon.startswith(b"icns") and len(icon) > 1024, "Invalid app icon")
 require((volume / ".VolumeIcon.icns").read_bytes() == icon, "Wrong volume icon")
 require((volume / ".background.tiff").is_file(), "Missing installation background")
+arch = sys.argv[3]
+require(arch in ("arm64", "amd64"), "Missing CPU label")
+require(info["SUFeedURL"] == f"https://github.com/hinextxx/ImageHarvester/releases/latest/download/appcast-{arch}.xml",
+        "Incorrect update feed")
+config = Path(__file__).resolve().parents[2] / "ImageHarvester/Updates.plist"
+for key, value in plistlib.loads(config.read_bytes()).items():
+    require(info[key] == value, f"Incorrect {key}")
+framework = contents / "Frameworks/Sparkle.framework"
+nested = framework / "Versions/B"
+binaries = [contents / "MacOS" / info["CFBundleExecutable"], nested / "Sparkle",
+            nested / "Autoupdate", nested / "Updater.app/Contents/MacOS/Updater"]
+for name in ("Installer", "Downloader"):
+    binaries.append(nested / f"XPCServices/{name}.xpc/Contents/MacOS/{name}")
+for binary in binaries:
+    expected = "arm64" if arch == "arm64" else "x86_64"
+    require(subprocess.check_output(["lipo", "-archs", binary], text=True).strip() == expected,
+            f"Wrong CPU for {binary.name}")
+    signature = subprocess.check_output(["codesign", "-dv", binary], stderr=subprocess.STDOUT)
+    require(b"Signature=adhoc" in signature and b"Authority=" not in signature,
+            f"Expected anonymous ad hoc signature for {binary.name}")
+links = {framework / "Versions/Current": "B"}
+for name in ("Sparkle", "Resources", "XPCServices", "Autoupdate", "Updater.app"):
+    links[framework / name] = f"Versions/Current/{name}"
 for item in app.rglob("*"):
-    require(not item.is_symlink() and not item.name.startswith(".")
-            and item.suffix not in (".dylib", ".dSYM", ".mobileprovision"),
+    if item.is_symlink():
+        require(item in links and os.readlink(item) == links[item] and item.exists(),
+                f"Unexpected symlink {item.name}")
+        continue
+    require(not item.name.startswith(".")
+            and item.suffix not in (".dylib", ".dSYM", ".mobileprovision", ".provisionprofile", ".p12", ".pem", ".key"),
             f"Unexpected bundle entry {item.name}")
+    if item.is_file():
+        data = item.read_bytes()
+        for marker in (b"/Users/", b"/private/var/folders/", b"/home/runner/", b"/Volumes/",
+                       b"-----BEGIN PRIVATE KEY-----", b"ghp_", b"github_pat_"):
+            require(marker not in data, f"Unexpected local metadata in {item.name}")
 
 with DSStore.open(str(volume / ".DS_Store"), "r") as db:
     left, right = db[app.name]["Iloc"], db[link.name]["Iloc"]

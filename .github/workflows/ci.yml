@@ -37,6 +37,7 @@ jobs:
         run: |
           for script in scripts/*.sh ImageHarvester/script/*.sh; do bash -n "$script"; done
           ./scripts/dev.sh exec bash "$PWD/scripts/test_dev.sh"
+          ./scripts/dev.sh exec python3 -B "$PWD/scripts/updates/test_publish.py"
 
       - name: Check Swift formatting
         run: ./scripts/dev.sh lint
@@ -55,7 +56,14 @@ jobs:
         if: inputs.package_macos
         run: ./scripts/dev.sh exec bash "$PWD/scripts/package_macos.sh"
 
-      - name: Store the verified DMGs and checksums
+      - name: Prepare verified patches for local signing
+        if: inputs.package_macos
+        env:
+          RELEASE_DIR: ${{ steps.package.outputs.directory }}
+        run: |
+          ./scripts/dev.sh exec bash "$PWD/scripts/prepare_updates.sh" "$RELEASE_DIR" --prepare-only
+
+      - name: Store the DMGs, verified patches and checksums
         if: inputs.package_macos
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

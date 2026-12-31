@@ -71,6 +71,9 @@ struct ReaderView: View {
         }
         #if os(macOS)
             .navigationBarBackButtonHidden()
+            .onReceive(NotificationCenter.default.publisher(for: SoftwareUpdates.saveReadingPositions)) { _ in
+                if reader.isOpen { savePage(page, mode == .continuous ? scrollFraction : nil) }
+            }
             .frame(minWidth: 440, minHeight: 400)
             .focusedSceneValue(
                 \.readerActions,

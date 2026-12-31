@@ -21,6 +21,9 @@ struct SettingsView: View {
                 GeneralSettings(store: store).tabItem { Label("General", systemImage: "gearshape") }
                 CaptureSettings(store: store).tabItem { Label("Capture", systemImage: "viewfinder") }
                 LibrarySettings(store: store).tabItem { Label("Library", systemImage: "books.vertical") }
+                UpdateSettings(store: store).tabItem {
+                    Label("Updates", systemImage: "arrow.triangle.2.circlepath")
+                }
             }
         #else
             Form {

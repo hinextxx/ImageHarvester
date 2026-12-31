@@ -52,6 +52,8 @@ To verify the download, save `SHA256SUMS` alongside the DMG and run `shasum -a 2
 > [!IMPORTANT]
 > The Mac build uses an ad hoc signature and has no Apple notarization. macOS may block the first launch. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) or build from source.
 
+**Mac updates** · If you have 0.1.2 or earlier, install a 0.1.3 or later DMG once when available. Then choose **Check for Updates…** in the app menu. In **Settings → Updates**, you can enable daily checks and automatic downloads for installation on quit. Both are off by default. [Sparkle](https://sparkle-project.org/) uses a signed patch when available and can fall back to the full download for your Mac.
+
 **iPhone and iPad** · Open [the Xcode project](ImageHarvester/ImageHarvester.xcodeproj), select the ImageHarvester scheme and choose an iOS 17+ destination. Running on a physical device requires your own signing team. This release ships the iOS source only.
 
 ## Quick start

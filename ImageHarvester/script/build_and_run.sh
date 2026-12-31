@@ -30,7 +30,7 @@ if [[ "$mode" != build && "$mode" != ios ]]; then
 fi
 xcodebuild -project "$root/ImageHarvester.xcodeproj" -scheme ImageHarvester \
   -configuration Debug -destination "$destination" -derivedDataPath "$work/DerivedData" \
-  -clonedSourcePackagesDirPath "$work/packages" CODE_SIGNING_ALLOWED=NO build
+  -packageCachePath "$work/cache/spm" -clonedSourcePackagesDirPath "$work/packages" CODE_SIGNING_ALLOWED=NO build
 if [[ "$mode" == build || "$mode" == ios ]]; then exit 0; fi
 bundle="$work/DerivedData/Build/Products/Debug/ImageHarvesterNative.app"
 codesign --force --deep --sign - "$bundle"

@@ -32,6 +32,12 @@ struct ContentView: View {
                 Text(store.error ?? "")
             }
             #if os(macOS)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if store.updates.restartPending {
+                        PendingUpdateView(store: store)
+                        .padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
+                    }
+                }
                 .onChange(of: store.readerItem != nil) { _, reading in
                     if reading {
                         browsingColumns = columns

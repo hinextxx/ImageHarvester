@@ -8,5 +8,14 @@
     <true/>
     <key>com.apple.security.files.user-selected.read-write</key>
     <true/>
+    <!-- Ad hoc signatures have no common Team ID for the embedded framework.
+         Remove this exception when moving to Developer ID signing. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+    <array>
+        <string>com.imageharvester.native-spks</string>
+        <string>com.imageharvester.native-spki</string>
+    </array>
 </dict>
 </plist>

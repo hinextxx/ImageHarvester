@@ -28,7 +28,7 @@ python="$cache/venv/bin/python3"
 # Use the shared scheme and package cache. Keep Debug's bundle ID separate.
 xcodebuild -project "$root/ImageHarvester.xcodeproj" -scheme ImageHarvester \
   -configuration Release -destination 'generic/platform=macOS' \
-  -derivedDataPath "$work/DerivedData" -clonedSourcePackagesDirPath "$work/packages" \
+  -derivedDataPath "$work/DerivedData" -packageCachePath "$work/cache/spm" -clonedSourcePackagesDirPath "$work/packages" \
   -onlyUsePackageVersionsFromResolvedFile \
   ONLY_ACTIVE_ARCH=NO 'ARCHS=arm64 x86_64' SWIFT_OPTIMIZATION_LEVEL=-O \
   CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT= \
@@ -49,6 +49,11 @@ for arch in arm64 x86_64; do
 done
 out="$IMAGE_HARVESTER_WORK_ROOT/release/macos/$version"
 mkdir -p "$out"
+if compgen -G "$out/appcast-*.xml" >/dev/null || compgen -G "$out/*.delta" >/dev/null; then
+  echo 'The output directory already contains update assets. Keep them with their original DMGs.' >&2
+  echo "Use a new version or move the complete release directory before repackaging: $out" >&2
+  exit 1
+fi
 test -s "$app/Contents/Resources/AppIcon.icns"
 xcrun swift -module-cache-path "$work/cache/swift" "$tools/background.swift" "$cache"
 
@@ -75,7 +80,21 @@ package_slice() (
     install -m 644 "$work/packages/checkouts/$package/LICENSE" "$resources/$package-LICENSE.txt"
   done
 
-  # Thinning changes the executable, so each app gets its own signature.
+  # Configure the staged copy only. Local builds must not poll the release feed.
+  install -m 644 "$work/packages/artifacts/sparkledistribution/Sparkle/LICENSE" "$resources/Sparkle-LICENSE.txt"
+  (cd "$root" && /usr/libexec/PlistBuddy -c "Merge Updates.plist" "$bundle/Contents/Info.plist")
+  plutil -insert SUFeedURL -string \
+    "https://github.com/hinextxx/ImageHarvester/releases/latest/download/appcast-$label.xml" \
+    "$bundle/Contents/Info.plist"
+
+  # Re-sign thinned nested code inside out, without assigning the host's entitlements to helpers.
+  local framework nested
+  framework="$bundle/Contents/Frameworks/Sparkle.framework"
+  nested="$framework/Versions/B"
+  for component in "$nested"/XPCServices/{Installer,Downloader}.xpc \
+    "$nested/Autoupdate" "$nested/Updater.app" "$framework"; do
+    codesign --force --sign - --options runtime --timestamp=none "$component"
+  done
   codesign --force --sign - --options runtime --timestamp=none \
     --entitlements "$root/Release.entitlements" "$bundle"
   codesign --verify --deep --strict --verbose=2 "$bundle"
@@ -96,7 +115,7 @@ with open(sys.argv[1], "rb") as f:
 entries = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
 print(next(e["mount-point"] for e in entries if "mount-point" in e))')"
   trap 'hdiutil detach "$mount"; rm -rf -- "$stage"' EXIT
-  "$python" "$tools/verify.py" "$mount" "$version"
+  "$python" "$tools/verify.py" "$mount" "$version" "$label"
   cmp "$root/../LICENSE" "$mount/ImageHarvester.app/Contents/Resources/ImageHarvester-LICENSE.txt"
   [[ "$(lipo -archs "$mount/ImageHarvester.app/Contents/MacOS/ImageHarvesterNative")" == "$arch" ]]
   codesign --verify --deep --strict --verbose=2 "$mount/ImageHarvester.app"

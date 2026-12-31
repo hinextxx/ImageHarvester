@@ -4,7 +4,7 @@ import SwiftUI
 struct GeneralSettings: View {
     @Bindable var store: AppStore
 
-    private var version: String {
+    static var version: String {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "Preview"
         let build = info["CFBundleVersion"] as? String ?? "-"
@@ -69,7 +69,7 @@ struct GeneralSettings: View {
             }
             Section("About") {
                 LabeledContent("Image Harvester", value: "Native Preview")
-                LabeledContent("Version", value: version)
+                LabeledContent("Version", value: Self.version)
                 Text("Built with SwiftUI. ZIP handling uses ZIPFoundation; page parsing uses SwiftSoup.")
                     .font(.callout).foregroundStyle(.secondary)
             }

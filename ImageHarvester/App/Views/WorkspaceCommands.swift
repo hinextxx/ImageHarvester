@@ -20,6 +20,15 @@
         @FocusedValue(\.readerActions) private var reader
 
         var body: some Commands {
+            CommandGroup(after: .appInfo) {
+                if store.updates.restartPending {
+                    Button("Restart to Update", action: store.updates.restartIfIdle)
+                        .disabled(store.isBusyForUpdate || store.updates.isPreparing)
+                } else if store.updates.isAvailable {
+                    Button("Check for Updates…", action: store.updates.check)
+                        .disabled(!store.updates.canCheck)
+                }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Capture") { navigate(.capture) }.keyboardShortcut("n")
                     .disabled(!store.isReady)

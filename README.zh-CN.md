@@ -43,6 +43,8 @@
 > [!IMPORTANT]
 > Mac 版使用临时签名，未经 Apple 公证。首次启动可能受到 macOS 限制。请参阅 [Apple 的应用打开说明](https://support.apple.com/zh-cn/102445)，也可以从源码构建。
 
+**Mac 更新**　使用 0.1.2 或更早版本的用户，需要在 0.1.3 或更高版本发布后手动安装一次 DMG。之后可以从应用菜单选择 **Check for Updates…**。在 **Settings → Updates** 可以开启每日检查，以及自动下载并在退出时安装，两项默认关闭。[Sparkle](https://sparkle-project.org/) 会优先使用经过签名的增量补丁，必要时可回退到对应架构的完整安装包。
+
 **iPhone 和 iPad**　此版本提供 iOS 源码。用 Xcode 打开[项目](ImageHarvester/ImageHarvester.xcodeproj)，选择 ImageHarvester 方案和 iOS 17 及以上目标。真机运行需要配置自己的签名团队。
 
 ## 快速开始

@@ -22,6 +22,9 @@ xcuserdata/
 *.provisionprofile
 *.key
 *.pem
+*.delta
+appcast-*.xml
+*.ed25519
 
 # Editor, operating system and automation files
 .DS_Store
