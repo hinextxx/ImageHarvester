@@ -31,12 +31,14 @@
                     Section {
                         Toggle(
                             "Check for updates daily",
-                            isOn: Binding(get: { updates.checksDaily }, set: updates.setDailyChecks))
+                            isOn: Binding(
+                                get: { updates.checksDaily },
+                                set: { updates.setDailyChecks($0) }))
                         Toggle(
                             "Download updates and install on quit",
                             isOn: Binding(
                                 get: { updates.checksDaily && updates.downloadsAutomatically },
-                                set: updates.setAutomaticDownloads)
+                                set: { updates.setAutomaticDownloads($0) })
                         )
                         .disabled(!updates.checksDaily)
                     } header: {
