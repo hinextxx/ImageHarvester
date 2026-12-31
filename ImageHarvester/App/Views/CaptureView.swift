@@ -118,7 +118,8 @@ struct CaptureView: View {
     }
 
     private var saveButton: some View {
-        Button("Save \(store.kept.count) Images") { store.download() }
+        let count = store.kept.count
+        return Button(count == 1 ? "Save 1 Image" : "Save \(count) Images") { store.download() }
             .disabled(!canSave)
             .help(
                 store.hasDownload ? "A download is already in progress" : "Save kept images as a ZIP archive")

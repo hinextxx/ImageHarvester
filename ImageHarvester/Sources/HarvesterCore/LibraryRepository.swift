@@ -27,7 +27,7 @@ public actor LibraryRepository {
             to: root.appendingPathComponent("library.json"), options: .atomic)
     }
 
-    // Rename the library index last. A short-lived journal lets a restart finish
+    // The index write commits the repair. A short-lived journal lets a restart finish
     // the history write if the app stops between the two atomic replacements.
     private struct PendingRepair: Codable {
         let record: DownloadRecord
