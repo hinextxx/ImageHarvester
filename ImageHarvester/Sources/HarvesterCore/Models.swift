@@ -119,6 +119,23 @@ public struct LibraryItem: Identifiable, Codable, Sendable, Equatable {
 }
 
 public enum ArchiveTitle {
+    public static func filename(for title: String, id: UUID, useTitle: Bool) -> String {
+        var stem = "Capture"
+        if useTitle, let title = normalized(title) {
+            let reserved = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
+            let cleaned = title.components(separatedBy: reserved).joined(separator: "-")
+                .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+            // Bound UTF-8 bytes as well as characters for CJK titles and combined emoji.
+            var prefix = ""
+            for character in cleaned.prefix(60) {
+                guard prefix.utf8.count + character.utf8.count <= 232 else { break }
+                prefix.append(character)
+            }
+            if !prefix.isEmpty { stem = prefix }
+        }
+        return "\(stem)-\(id.uuidString.prefix(8)).zip"
+    }
+
     public static func normalized(_ value: String) -> String? {
         let title = value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return title.isEmpty ? nil : title

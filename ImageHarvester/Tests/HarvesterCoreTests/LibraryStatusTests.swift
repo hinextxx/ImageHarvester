@@ -89,3 +89,11 @@ private let opened = Date(timeIntervalSince1970: 100)
     item.savePosition(.init(page: 1, count: 4, mode: .double, direction: .rightToLeft), scrollFraction: nil)
     #expect(item.readingStatus == .read)
 }
+
+@Test func customCaptureTitlesProduceSafeZIPNames() {
+    let id = UUID(uuidString: "ABCDEF12-0000-0000-0000-000000000000")!
+    #expect(ArchiveTitle.filename(for: ".A/B:C", id: id, useTitle: true) == "A-B-C-ABCDEF12.zip")
+    #expect(ArchiveTitle.filename(for: "Edited", id: id, useTitle: false) == "Capture-ABCDEF12.zip")
+    let long = ArchiveTitle.filename(for: String(repeating: "👨‍👧‍👦", count: 60), id: id, useTitle: true)
+    #expect(long.utf8.count <= 255 && long.hasSuffix("-ABCDEF12.zip"))
+}

@@ -49,7 +49,10 @@ final class AppStore {
     var captureFailures: [PageScan.Failure] { pageScan?.failures ?? [] }
     var hasEditedAddresses: Bool { scannedInput != captureURL }
     var capture: CaptureResult?
-    var captureRevision = UUID()
+    var customCaptureTitle: String?
+    var captureRevision = UUID() {
+        didSet { customCaptureTitle = nil }
+    }
     var isParsing = false
     var preferences = Preferences()
     var filter: ImageFilter {
@@ -427,7 +430,7 @@ final class AppStore {
                 url: $0.url, referer: $0.referer, manualChoice: manualChoices[$0.url])
         }
         let record = DownloadRecord(
-            title: capture.title, source: capture.url, sources: capture.sources, total: images.count,
+            title: customCaptureTitle ?? capture.title, source: capture.url, sources: capture.sources, total: images.count,
             images: descriptors, filter: snapshot, useTitle: useTitle)
         startPlatformDownload(record, root: root)
     }
@@ -580,12 +583,7 @@ final class AppStore {
                         "No images were saved. Check the filters and failed requests.")
                 }
                 try Task.checkCancellation()
-                let safeTitle = record.title.components(
-                    separatedBy: CharacterSet(charactersIn: "/\\:\n\r\0")
-                ).joined(separator: "-")
-                let filename =
-                    (record.useTitle ? String(safeTitle.prefix(60)) + "-" : "Capture-")
-                    + record.id.uuidString.prefix(8) + ".zip"
+                let filename = ArchiveTitle.filename(for: record.title, id: record.id, useTitle: record.useTitle)
                 let destination = root.appendingPathComponent(filename)
                 try FileManager.default.moveItem(at: partial, to: destination)
                 try? FileManager.default.removeItem(at: checkpoint)
@@ -755,12 +753,7 @@ final class AppStore {
                         throw HarvesterError.message(
                             "No images were saved. Check the filters and failed requests.")
                     }
-                    let safeTitle = durableRecord.title.components(
-                        separatedBy: CharacterSet(charactersIn: "/\\:\n\r\0")
-                    ).joined(separator: "-")
-                    let filename =
-                        (durableRecord.useTitle ? String(safeTitle.prefix(60)) + "-" : "Capture-")
-                        + durableRecord.id.uuidString.prefix(8) + ".zip"
+                    let filename = ArchiveTitle.filename(for: durableRecord.title, id: durableRecord.id, useTitle: durableRecord.useTitle)
                     let destination = root.appendingPathComponent(filename)
                     try FileManager.default.moveItem(at: partial, to: destination)
                     try? FileManager.default.removeItem(at: checkpoint)
@@ -866,12 +859,7 @@ final class AppStore {
                     saveHistory()
                     return
                 }
-                let safeTitle = updated.title.components(
-                    separatedBy: CharacterSet(charactersIn: "/\\:\n\r\0")
-                ).joined(separator: "-")
-                let filename =
-                    (updated.useTitle ? String(safeTitle.prefix(60)) + "-" : "Capture-")
-                    + updated.id.uuidString.prefix(8) + ".zip"
+                let filename = ArchiveTitle.filename(for: updated.title, id: updated.id, useTitle: updated.useTitle)
                 let destination = root.appendingPathComponent(filename)
                 try FileManager.default.moveItem(at: partial, to: destination)
                 try? FileManager.default.removeItem(at: checkpoint)

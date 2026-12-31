@@ -211,8 +211,7 @@ struct CaptureView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(capture.title).font(.headline).lineLimit(2)
-                        .accessibilityAddTraits(.isHeader)
+                    CaptureTitle(store: store, suggested: capture.title)
                     Text(
                         "\(capture.sources.count) page\(capture.sources.count == 1 ? "" : "s") · "
                             + "\(capture.images.count) images · \(store.kept.count) kept"
@@ -271,5 +270,35 @@ struct CaptureView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+private struct CaptureTitle: View {
+    @Bindable var store: AppStore
+    let suggested: String
+    @State private var editing = false
+    @State private var draft = ""
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(store.customCaptureTitle ?? suggested).font(.headline).lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            Button("Edit Archive Title", systemImage: "pencil") {
+                draft = store.customCaptureTitle ?? suggested
+                editing = true
+            }
+            .labelStyle(.iconOnly).buttonStyle(.borderless)
+            .help("Edit archive title before saving").disabled(store.isParsing)
+        }
+        .alert("Edit Archive Title", isPresented: $editing) {
+            TextField("Title", text: $draft)
+            Button("Cancel", role: .cancel) {}
+            Button("Done") {
+                let title = ArchiveTitle.normalized(draft)
+                store.customCaptureTitle = title == suggested ? nil : title
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(ArchiveTitle.normalized(draft) == nil)
+        }
     }
 }
