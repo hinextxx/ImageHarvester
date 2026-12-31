@@ -1,6 +1,7 @@
 """Offline tests. No real disk mounts, credentials, signing or network requests."""
 
 import base64
+import json
 import plistlib
 import shutil
 import tempfile
@@ -50,8 +51,8 @@ class FeedTests(unittest.TestCase):
             self.fail(f"Unexpected tool {tool}")
 
     @staticmethod
-    def make_feed(tools, image, info, patches, feed):
-        feed.write_bytes(p.appcast(image, info, patches, lambda asset: "test-signature"))
+    def make_feed(tools, image, info, patches, feed, description):
+        feed.write_bytes(p.appcast(image, info, patches, lambda asset: "test-signature", description))
 
     def fixture(self, patch_number, *, previous=False, arch="arm64", cpu=None, key=b"a", build=None):
         version = f"0.1.{patch_number}"
@@ -92,13 +93,54 @@ class FeedTests(unittest.TestCase):
             url = f"{p.RELEASES}/download/v0.1.3/ImageHarvester-0.1.3-macOS-{arch}.dmg"
             self.assertEqual(item.find("enclosure").get("url"), url)
 
+    def test_numbered_notes_match_in_both_feeds(self):
+        for arch in p.ARCHS:
+            self.fixture(4, arch=arch)
+            self.fixture(3, arch=arch, previous=True)
+        p.publish(Path("fake"), self.release, self.previous)
+        changes = json.loads((p.NOTES / "0.1.4.json").read_text(encoding="utf-8"))
+        for arch in p.ARCHS:
+            item = ET.parse(self.release / f"appcast-{arch}.xml").find("channel/item")
+            self.assertIsNotNone(item.find("s:deltas/enclosure", NS))
+            self.assertEqual(len(item.findall("description")), 1)
+            body = ET.fromstring(f"<body>{item.findtext('description')}</body>")
+            self.assertEqual([li.text for li in body.findall("ol/li")],
+                             [change["zh-Hans"] for change in changes])
+            self.assertEqual([line.text for line in body.findall("ol/li/span")],
+                             [change["en"] for change in changes])
+            self.assertEqual(body.find("a").get("href"), f"{p.RELEASES}/tag/v0.1.4")
+
+    def test_notes_are_plain_text_inside_numbered_items(self):
+        changes = [{"en": "Images & <script>alert(1)</script>", "zh-Hans": "导入 <图片> & ZIP"}]
+        with patch.object(p, "NOTES", self.release):
+            (self.release / "0.1.5.json").write_text(json.dumps(changes))
+            body = ET.fromstring(f"<body>{p.release_notes('0.1.5')}</body>")
+            self.assertEqual(body.findtext("ol/li"), changes[0]["zh-Hans"])
+            self.assertEqual(body.findtext("ol/li/span"), changes[0]["en"])
+            self.assertIsNone(body.find(".//script"))
+
+    def test_missing_or_incomplete_notes_fail_before_packaging(self):
+        for arch in p.ARCHS:
+            self.fixture(5, arch=arch)
+        with patch.object(p, "NOTES", self.previous), patch.object(p, "mounted") as mount:
+            with self.assertRaisesRegex(ValueError, "Missing release notes"):
+                p.publish(Path("fake"), self.release, None, prepare_only=True)
+            for value in ([], [{}], [{"en": "Fix"}], [{"en": "Fix", "zh-Hans": "   "}]):
+                (self.previous / "0.1.5.json").write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    p.publish(Path("fake"), self.release, None)
+            mount.assert_not_called()
+
     def test_last_three_by_version_with_full_fallback(self):
         for arch in p.ARCHS:
             self.fixture(12, arch=arch)
         for version in (2, 8, 9, 11, 10, 13):
             self.fixture(version, previous=True)
         self.fixture(11, previous=True, arch="amd64", key=b"b")
-        p.publish(Path("fake"), self.release, self.previous)
+        with patch.object(p, "NOTES", self.previous):
+            changes = [{"en": "Sample change", "zh-Hans": "示例更新"}]
+            (self.previous / "0.1.12.json").write_text(json.dumps(changes))
+            p.publish(Path("fake"), self.release, self.previous)
         item = ET.parse(self.release / "appcast-arm64.xml").find("channel/item")
         self.assertIsNotNone(item.find("enclosure"))
         enclosures = item.findall("s:deltas/enclosure", NS)

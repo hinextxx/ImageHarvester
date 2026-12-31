@@ -1,0 +1,14 @@
+[
+  {
+    "en": "Settings opens in the center of the main window.",
+    "zh-Hans": "设置窗口会在主窗口中央打开。"
+  },
+  {
+    "en": "Update dialogs are centered over the window that started the check.",
+    "zh-Hans": "更新提示会在发起检查的窗口中央显示。"
+  },
+  {
+    "en": "The app menu, About and update dialogs now use “ImageHarvester”.",
+    "zh-Hans": "应用菜单、「关于」和更新提示中的名称统一为 ImageHarvester。"
+  }
+]

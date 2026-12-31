@@ -1,0 +1,14 @@
+[
+  {
+    "en": "Check for updates from the ImageHarvester menu. Your Mac downloads a smaller patch when available.",
+    "zh-Hans": "可从 ImageHarvester 菜单检查更新，有增量补丁时会优先下载。"
+  },
+  {
+    "en": "Turn on daily checks and automatic downloads in Settings → Updates.",
+    "zh-Hans": "可在「设置」的「更新」中开启每日检查和自动下载。"
+  },
+  {
+    "en": "ImageHarvester saves your reading position before restarting to install an update.",
+    "zh-Hans": "应用会在重启安装更新前保存阅读进度。"
+  }
+]

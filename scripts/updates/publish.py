@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import json
 import os
 import plistlib
 import re
@@ -11,6 +12,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
+from html import escape
 from pathlib import Path
 
 
@@ -18,6 +20,7 @@ RELEASES = "https://github.com/hinextxx/ImageHarvester/releases"
 BUNDLE = "com.imageharvester.native"
 ARCHS = {"arm64": "arm64", "amd64": "x86_64"}
 IMAGE = re.compile(r"ImageHarvester-(\d+\.\d+\.\d+)-macOS-(arm64|amd64)\.dmg")
+NOTES = Path(__file__).with_name("notes")
 SPARKLE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 
 
@@ -109,7 +112,32 @@ def delta(tool, before, after, output, full_size, prepared=None):
     return True
 
 
-def appcast(image, info, patches, sign):
+def release_notes(version):
+    path = NOTES / f"{version}.json"
+    require(path.is_file(), f"Missing release notes: {path.name}")
+    changes = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(changes, list) and changes, f"Expected a list of changes in {path.name}")
+
+    # Older hosts only declare English, so Sparkle would hide a separate Chinese description.
+    items = []
+    for change in changes:
+        require(isinstance(change, dict) and change.keys() == {"en", "zh-Hans"}
+                and all(isinstance(text, str) and text.strip() for text in change.values()),
+                f"Each change needs English and Simplified Chinese text in {path.name}")
+        zh = escape(change["zh-Hans"].strip())
+        en = escape(change["en"].strip())
+        items.append(f'<li lang="zh-Hans">{zh}<span lang="en">{en}</span></li>')
+
+    return (
+        "<style>:root{color-scheme:light dark}body{font:13px/1.5 -apple-system}"
+        "ol{margin:0 0 10px;padding-inline-start:1.8em}li+li{margin-top:9px}"
+        "span{display:block;font-size:12px;opacity:.8}a{margin-inline-start:1.8em}</style>"
+        f"<ol>{''.join(items)}</ol>"
+        f'<a href="{RELEASES}/tag/v{version}">在 GitHub 查看完整说明 · View release on GitHub</a>'
+    )
+
+
+def appcast(image, info, patches, sign, description):
     version, arch = IMAGE.fullmatch(image.name).groups()
     tag = f"{RELEASES}/tag/v{version}"
     root = ET.Element("rss", {"version": "2.0", "xmlns:sparkle": SPARKLE})
@@ -120,7 +148,7 @@ def appcast(image, info, patches, sign):
     item = ET.SubElement(channel, "item")
     ET.SubElement(item, "title").text = f"ImageHarvester {version}"
     ET.SubElement(item, "link").text = tag
-    ET.SubElement(item, "description").text = f'<a href="{tag}">View release notes on GitHub</a>'
+    ET.SubElement(item, "description").text = description
     ET.SubElement(item, "sparkle:channel").text = arch
     ET.SubElement(item, "sparkle:version").text = info["CFBundleVersion"]
     ET.SubElement(item, "sparkle:shortVersionString").text = version
@@ -144,7 +172,7 @@ def appcast(image, info, patches, sign):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
-def sign_assets(tools, image, info, patches, feed):
+def sign_assets(tools, image, info, patches, feed, description):
     command = [tools / "sign_update", "--account", "ImageHarvester"]
 
     def invoke(*args):
@@ -162,7 +190,7 @@ def sign_assets(tools, image, info, patches, feed):
         verify.extend([asset, signature])
         return signature
 
-    feed.write_bytes(appcast(image, info, patches, sign))
+    feed.write_bytes(appcast(image, info, patches, sign, description))
     run(*verify)
     invoke("-p", feed)
     invoke("--verify", feed)
@@ -182,6 +210,7 @@ def publish(tools, release, previous, prepare_only=False):
     number, images = next(iter(current.items()))
     require(number >= (0, 1, 3) and images.keys() == ARCHS.keys(), "Expected both update DMGs")
     require(all(path.parent == release for path in images.values()), "Unexpected nested DMG")
+    description = release_notes(".".join(map(str, number)))
     if previous is not None:
         require(previous.is_dir(), "Previous releases directory does not exist")
     history = versions(previous) if previous else {}
@@ -214,7 +243,7 @@ def publish(tools, release, previous, prepare_only=False):
                                  image.stat().st_size, prepared=release / patch.name):
                             patches[old_build] = patch
             if not prepare_only:
-                sign_assets(tools, image, info, patches, stage / f"appcast-{arch}.xml")
+                sign_assets(tools, image, info, patches, stage / f"appcast-{arch}.xml", description)
             print(f"{arch}: build {build} with {len(patches)} verified deltas")
 
         for existing in release.glob("*.delta"):

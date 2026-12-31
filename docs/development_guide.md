@@ -78,6 +78,8 @@ The packaged app and nested helpers use ad hoc code signatures. To load the embe
 
 Sparkle authenticates the feed, DMGs and deltas separately using Ed25519. The public key is in [Updates.plist](../ImageHarvester/Updates.plist). The private key for the `ImageHarvester` account stays in the signing Mac’s Keychain. Keep a secure backup of the key. Never commit it, log it or upload it to CI. This app requires signed feeds with its bundle ID, verifies updates before extraction and disables expiration of signature failures. Losing the key would require a manual reinstall for users to trust a new key. See [Sparkle’s signing settings](https://sparkle-project.org/documentation/customization/).
 
+Before packaging a release, add `scripts/updates/notes/<version>.json` using [0.1.4](../scripts/updates/notes/0.1.4.json) as a template. Write one change per entry in English (`en`) and Simplified Chinese (`zh-Hans`). Use plain text without numbering. The signing script embeds a numbered list in each feed and links to the matching GitHub release. Each item shows both languages so users of older English-only builds can read the Chinese text too. Missing notes or blank translations stop update preparation, including CI's `--prepare-only` step.
+
 1. Use the locally packaged files or extract the artifact from a trusted workflow run for the exact release commit to a dedicated directory in your work root. Run `./scripts/dev.sh build` on the signing Mac if the Sparkle tools are missing.
 2. Verify the filenames, checksums and Finder layout before signing. From the project root, replace the example path below with the absolute directory containing the two final DMGs and `SHA256SUMS`.
 
